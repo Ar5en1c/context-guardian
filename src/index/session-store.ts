@@ -4,6 +4,7 @@ import { mkdirSync, existsSync, readFileSync, writeFileSync, renameSync } from '
 import { createHash } from 'node:crypto';
 import type { Chunk } from './chunker.js';
 import { log } from '../display/logger.js';
+import { cosineSimilarity } from './vector-math.js';
 
 const DB_DIR = '.context-guardian';
 const DB_FILE = 'sessions.db';
@@ -592,20 +593,6 @@ function normalizeSessionId(sessionId: string): string {
   if (!trimmed) return generateSessionId();
   const sanitized = trimmed.replace(/[^a-zA-Z0-9._:-]/g, '-').slice(0, 120);
   return sanitized || generateSessionId();
-}
-
-function cosineSimilarity(a: number[], b: number[]): number {
-  if (!a.length || !b.length || a.length !== b.length) return 0;
-  let dot = 0;
-  let normA = 0;
-  let normB = 0;
-  for (let i = 0; i < a.length; i++) {
-    dot += a[i] * b[i];
-    normA += a[i] * a[i];
-    normB += b[i] * b[i];
-  }
-  const denom = Math.sqrt(normA) * Math.sqrt(normB);
-  return denom === 0 ? 0 : dot / denom;
 }
 
 function redactSensitiveText(text: string): string {

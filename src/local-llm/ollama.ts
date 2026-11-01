@@ -1,6 +1,7 @@
 import type { LocalLLMAdapter } from './adapter.js';
 import { createHash } from 'node:crypto';
 import { log } from '../display/logger.js';
+import { fallbackIntent, fallbackSummary, heuristicClassify, zeroEmbeddings } from './heuristics.js';
 
 interface OllamaGenerateResponse {
   response: string;
@@ -119,12 +120,12 @@ OBJECTIVE:`;
     try {
       const result = await this.generateFast(prompt, system);
       // Clean up common artifacts
-      const cleaned = result.replace(/^["']|["']$/g, '').replace(/^objective:\s*/i, '').trim() || 'Process the provided information and complete the requested task.';
+      const cleaned = result.replace(/^["']|["']$/g, '').replace(/^objective:\s*/i, '').trim() || fallbackIntent(rawContent);
       setLru(this.intentCache, intentKey, cleaned, 256);
       return cleaned;
     } catch (err) {
       log('error', `Intent extraction failed: ${err instanceof Error ? err.message : String(err)}`);
-      return 'Process the provided information and complete the requested task.';
+      return fallbackIntent(rawContent);
     }
   }
 
@@ -138,16 +139,16 @@ OBJECTIVE:`;
 
   async classifyChunks(chunks: string[]): Promise<Array<{ label: string; chunk: string }>> {
     const valid = ['log', 'code', 'error', 'config', 'documentation', 'stacktrace', 'output', 'data', 'other'];
-    const toProcess = chunks.slice(0, 30);
 
-    // First try fast heuristic classification (no LLM call needed)
-    const results: Array<{ label: string; chunk: string }> = toProcess.map((chunk) => ({
+    // Heuristics are cheap enough to run across the full context window.
+    // Only the ambiguous tail is capped for LLM-assisted classification.
+    const results: Array<{ label: string; chunk: string }> = chunks.map((chunk) => ({
       label: heuristicClassify(chunk),
       chunk,
     }));
 
     // Only call LLM for chunks classified as 'other' by heuristic
-    const unknowns = results.filter((r) => r.label === 'other');
+    const unknowns = results.filter((r) => r.label === 'other').slice(0, 30);
     if (unknowns.length === 0) return results;
 
     const BATCH_SIZE = 5;
@@ -188,7 +189,7 @@ SUMMARY:`;
     try {
       return await this.generate(prompt);
     } catch {
-      return text.slice(0, 500);
+      return fallbackSummary(text, maxTokens);
     }
   }
 
@@ -236,11 +237,10 @@ SUMMARY:`;
       return out;
     } catch (err) {
       log('warn', `Embedding failed, using zero vectors: ${err instanceof Error ? err.message : String(err)}`);
-      for (const m of misses) {
-        out[m.index] = new Array(384).fill(0);
-      }
+      const zeros = zeroEmbeddings(misses.length);
+      for (let i = 0; i < misses.length; i++) out[misses[i].index] = zeros[i];
       for (let i = 0; i < out.length; i++) {
-        if (!out[i]) out[i] = new Array(384).fill(0);
+        if (!out[i]) out[i] = zeroEmbeddings(1)[0];
       }
       return out;
     }
@@ -265,26 +265,4 @@ function setLru<T>(map: Map<string, T>, key: string, value: T, maxSize: number) 
   if (map.size <= maxSize) return;
   const first = map.keys().next().value;
   if (first) map.delete(first);
-}
-
-function heuristicClassify(text: string): string {
-  const lower = text.toLowerCase();
-  const lines = text.split('\n').slice(0, 20);
-
-  if (/^\s*(error|err|fatal|panic|exception)/im.test(text)) return 'error';
-  if (/^traceback|^\s+at\s+|\.go:\d+|\.ts:\d+|\.py:\d+|\.java:\d+|File ".*", line \d+/im.test(text)) return 'stacktrace';
-
-  const logPatterns = /\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}|^\[(info|warn|error|debug)\]|^(INFO|WARN|ERROR|DEBUG)\s/m;
-  if (logPatterns.test(text)) return 'log';
-
-  const codePatterns = /^(import |from |export |const |let |var |function |class |def |fn |pub |async |interface |type )/m;
-  if (codePatterns.test(text) || (text.includes('{') && text.includes('}') && text.includes(';'))) return 'code';
-
-  if (/^\s*[\[{]/.test(text.trim()) && /[}\]]\s*$/.test(text.trim())) return 'config';
-  if (/^\s*(#+ |---|\*\*|> )/.test(text)) return 'documentation';
-
-  const outputPatterns = /^\$\s|^>\s|^root@|^user@|^\+\+\+|^---/m;
-  if (outputPatterns.test(text)) return 'output';
-
-  return 'other';
 }

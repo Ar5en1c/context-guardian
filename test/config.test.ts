@@ -12,6 +12,7 @@ describe('ConfigSchema', () => {
     expect(config.intercept_policy.min_context_shape_tokens).toBe(600);
     expect(config.local_llm.backend).toBe('ollama');
     expect(config.local_llm.model).toBe('qwen3.5:4b');
+    expect(config.local_llm.embed_model).toBe('nomic-embed-text');
     expect(config.tools).toContain('log_search');
     expect(config.tools).toContain('grep');
     expect(config.tools).toContain('repo_map');
@@ -25,13 +26,20 @@ describe('ConfigSchema', () => {
       port: 8080,
       threshold_tokens: 4000,
       intercept_policy: { log_line_trigger: 40 },
-      local_llm: { model: 'phi-4:3.8b' },
+      local_llm: {
+        backend: 'openai-compatible',
+        model: 'phi-4:3.8b',
+        endpoint: 'http://localhost:1234/v1',
+        api_key: 'test-key',
+      },
     });
     expect(config.port).toBe(8080);
     expect(config.threshold_tokens).toBe(4000);
     expect(config.intercept_policy.log_line_trigger).toBe(40);
     expect(config.local_llm.model).toBe('phi-4:3.8b');
-    expect(config.local_llm.backend).toBe('ollama');
+    expect(config.local_llm.backend).toBe('openai-compatible');
+    expect(config.local_llm.endpoint).toBe('http://localhost:1234/v1');
+    expect(config.local_llm.api_key).toBe('test-key');
   });
 });
 

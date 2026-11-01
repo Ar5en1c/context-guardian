@@ -60,17 +60,27 @@ export function chunkText(
   const parts = split(text, 0);
   let offset = 0;
 
+  function lineNumberAt(input: string, charOffset: number): number {
+    let line = 1;
+    for (let i = 0; i < charOffset; i++) {
+      if (input.charCodeAt(i) === 10) line++;
+    }
+    return line;
+  }
+
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i];
     const start = text.indexOf(part, offset);
     const actualStart = start >= 0 ? start : offset;
 
     let chunkText = part;
+    let chunkStart = actualStart;
     if (i > 0 && overlap > 0) {
       const prevEnd = actualStart;
       const overlapStart = Math.max(0, prevEnd - overlap);
       const overlapText = text.slice(overlapStart, prevEnd);
       chunkText = overlapText + part;
+      chunkStart = overlapStart;
     }
 
     chunks.push({
@@ -79,7 +89,11 @@ export function chunkText(
       label: 'other',
       startOffset: actualStart,
       endOffset: actualStart + part.length,
-      metadata: { source, index: String(i) },
+      metadata: {
+        source,
+        index: String(i),
+        startLine: String(lineNumberAt(text, chunkStart)),
+      },
     });
 
     offset = actualStart + part.length;

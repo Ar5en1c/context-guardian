@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { OllamaAdapter } from '../src/local-llm/ollama.js';
+import { LiteAdapter } from '../src/local-llm/lite.js';
 
 const adapter = new OllamaAdapter('http://localhost:11434', 'test', 'test');
+const lite = new LiteAdapter();
 
 describe('heuristic chunk classification (via classifyChunks)', () => {
   it('classifies error text', async () => {
@@ -51,5 +53,31 @@ describe('heuristic chunk classification (via classifyChunks)', () => {
       '$ npm install\n$ npm run build\n+++ added 42 packages\n--- removed 3 packages',
     ]);
     expect(result[0].label).toBe('output');
+  });
+
+  it('classifies chunks beyond the first 30 entries', async () => {
+    const chunks = Array.from({ length: 35 }, (_, index) =>
+      index === 34
+        ? 'FAIL src/workers/__tests__/queue.test.ts\n  ● Queue processor › should retry failed jobs'
+        : `note ${index}`,
+    );
+
+    const result = await adapter.classifyChunks(chunks);
+    expect(result).toHaveLength(35);
+    expect(result[34].label).toBe('output');
+  });
+});
+
+describe('lite chunk classification', () => {
+  it('covers the full chunk list', async () => {
+    const chunks = Array.from({ length: 35 }, (_, index) =>
+      index === 34
+        ? 'ERROR: timeout talking to the upstream database'
+        : `note ${index}`,
+    );
+
+    const result = await lite.classifyChunks(chunks);
+    expect(result).toHaveLength(35);
+    expect(result[34].label).toBe('error');
   });
 });

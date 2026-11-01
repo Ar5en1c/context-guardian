@@ -20,10 +20,11 @@ export const ConfigSchema = z.object({
     path_hint_trigger: z.number().default(DEFAULT_INTERCEPT_POLICY.path_hint_trigger),
   }).default({}),
   local_llm: z.object({
-    backend: z.enum(['ollama', 'llamacpp', 'custom']).default('ollama'),
+    backend: z.enum(['ollama', 'openai-compatible', 'lite', 'llamacpp', 'custom']).default('ollama'),
     model: z.string().default('qwen3.5:4b'),
     endpoint: z.string().default('http://localhost:11434'),
     embed_model: z.string().default('nomic-embed-text'),
+    api_key: z.string().optional(),
   }).default({}),
   cloud: z.object({
     openai_base: z.string().default('https://api.openai.com/v1'),

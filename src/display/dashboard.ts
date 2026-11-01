@@ -1,5 +1,7 @@
 import chalk from 'chalk';
 import type { Config } from '../config.js';
+import { APP_VERSION } from '../version.js';
+import type { LocalLLMRuntime } from '../local-llm/factory.js';
 
 export interface Stats {
   intercepted: number;
@@ -22,17 +24,23 @@ export function createStats(): Stats {
   };
 }
 
-export function printBanner(config: Config, ollamaReady: boolean) {
+export function printBanner(config: Config, runtime: LocalLLMRuntime) {
+  const localLlmLabel = runtime.mode === 'lite'
+    ? chalk.yellow(`lite fallback / ${config.local_llm.model}`)
+    : chalk.green(`${runtime.activeBackend} / ${config.local_llm.model}`);
   const lines = [
     '',
-    chalk.bold.cyan('  Context Guardian') + chalk.dim(` v0.3.0`),
+    chalk.bold.cyan('  Context Guardian') + chalk.dim(` v${APP_VERSION}`),
     '',
-    `  ${chalk.dim('Local LLM:')}  ${ollamaReady ? chalk.green('ollama') : chalk.yellow('not detected')} / ${config.local_llm.model}`,
+    `  ${chalk.dim('Local LLM:')}  ${localLlmLabel}`,
     `  ${chalk.dim('Proxy:')}     ${chalk.white(`http://localhost:${config.port}`)}`,
     `  ${chalk.dim('Threshold:')} ${config.threshold_tokens} tokens`,
     `  ${chalk.dim('Budget:')}    ${config.context_budget} tokens per rewritten request`,
     '',
     chalk.dim('  Usage: set OPENAI_BASE_URL=http://localhost:' + config.port + ' in your agent'),
+    runtime.mode === 'lite'
+      ? chalk.dim('  Lite mode: heuristic routing only. Install a local model backend for semantic search and compaction.')
+      : chalk.dim('  Full mode: semantic routing, embeddings, and compaction are enabled.'),
     '',
     chalk.dim('  Waiting for requests...'),
     '',
