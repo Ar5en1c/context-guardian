@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { createMCPServer } from '../src/mcp/server.js';
 import type { LocalLLMAdapter } from '../src/local-llm/adapter.js';
+import { APP_VERSION } from '../src/version.js';
+import { LiteAdapter } from '../src/local-llm/lite.js';
+import { LITE_MODE_NOTE } from '../src/local-llm/lite-note.js';
 
 const mockLLM: LocalLLMAdapter = {
   name: 'mock',
@@ -22,6 +25,7 @@ describe('MCP server', () => {
 
     const data = await res.json();
     expect(data.result.serverInfo.name).toBe('context-guardian');
+    expect(data.result.serverInfo.version).toBe(APP_VERSION);
     expect(data.result.capabilities.tools).toBeDefined();
   });
 
@@ -44,6 +48,7 @@ describe('MCP server', () => {
     expect(names).toContain('git_diff');
     expect(names).toContain('test_failures');
     expect(names).toContain('run_checks');
+    expect(names).toContain('repo_import');
   });
 
   it('executes summary tool', async () => {
@@ -147,5 +152,41 @@ describe('MCP server', () => {
     expect(stats.indexedTokens).toBeGreaterThan(0);
     expect(stats.returnedTokens).toBeGreaterThan(0);
     expect(stats.tokensSaved).toBeGreaterThan(0);
+  });
+
+  it('appends lite mode guidance to tool responses in lite mode', async () => {
+    const { app } = createMCPServer(new LiteAdapter());
+
+    const indexRes = await app.request('/mcp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 8,
+        method: 'tools/call',
+        params: {
+          name: 'index_content',
+          arguments: { source: 'lite.log', content: 'ERROR: auth timeout in /api/login' },
+        },
+      }),
+    });
+    const indexData = await indexRes.json();
+    expect(indexData.result.content[0].text).toContain(LITE_MODE_NOTE);
+
+    const grepRes = await app.request('/mcp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 9,
+        method: 'tools/call',
+        params: {
+          name: 'grep',
+          arguments: { pattern: 'auth timeout', context_lines: 0, limit: 1 },
+        },
+      }),
+    });
+    const grepData = await grepRes.json();
+    expect(grepData.result.content[0].text).toContain(LITE_MODE_NOTE);
   });
 });
