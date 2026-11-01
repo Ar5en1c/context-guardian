@@ -176,6 +176,13 @@ export class OpenAICompatibleAdapter implements LocalLLMAdapter {
     return out;
   }
 
+  async complete(prompt: string, options: { system?: string; maxTokens?: number } = {}): Promise<string> {
+    const messages: OpenAICompatibleMessage[] = [];
+    if (options.system) messages.push({ role: 'system', content: options.system });
+    messages.push({ role: 'user', content: prompt });
+    return this.chat(messages, options.maxTokens ?? 256, undefined, 20000);
+  }
+
   private async chat(
     messages: OpenAICompatibleMessage[],
     maxTokens: number,

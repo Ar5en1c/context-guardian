@@ -26,11 +26,45 @@ export const ConfigSchema = z.object({
     embed_model: z.string().default('nomic-embed-text'),
     api_key: z.string().optional(),
   }).default({}),
+  // Query-time retrieval. Queries run BM25, fused with embeddings when an
+  // embedder is configured. The generative model above is only used for the
+  // optional index_summaries and query_rewrite features, both off by default.
+  retrieval: z.object({
+    embedder: z.object({
+      // auto: reuse local_llm.embed_model when the local backend is up, else BM25 only.
+      provider: z.enum(['auto', 'none', 'ollama', 'openai-compatible', 'transformers']).default('auto'),
+      model: z.string().optional(),
+      endpoint: z.string().optional(),
+      api_key: z.string().optional(),
+      // Matryoshka truncation, e.g. 256 for EmbeddingGemma or Qwen3-Embedding.
+      dimensions: z.number().int().positive().optional(),
+      query_prefix: z.string().optional(),
+      document_prefix: z.string().optional(),
+      // transformers.js only
+      pooling: z.enum(['mean', 'cls', 'last_token']).optional(),
+      dtype: z.string().optional(),
+      cache_dir: z.string().optional(),
+      allow_download: z.boolean().default(false),
+    }).default({}),
+    reranker: z.object({
+      provider: z.enum(['none', 'http']).default('none'),
+      model: z.string().default('Qwen3-Reranker-0.6B'),
+      endpoint: z.string().default('http://localhost:8080/v1'),
+      api_key: z.string().optional(),
+      top_n: z.number().int().positive().default(20),
+    }).default({}),
+    rrf_k: z.number().positive().default(60),
+    candidate_pool: z.number().int().positive().default(50),
+    index_summaries: z.boolean().default(false),
+    query_rewrite: z.boolean().default(false),
+    cache_dir: z.string().default('.context-guardian'),
+  }).default({}),
   cloud: z.object({
     openai_base: z.string().default('https://api.openai.com/v1'),
     anthropic_base: z.string().default('https://api.anthropic.com'),
   }).default({}),
   tools: z.array(z.string()).default([
+    'search',
     'log_search',
     'file_read',
     'grep',

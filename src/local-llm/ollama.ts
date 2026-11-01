@@ -93,6 +93,13 @@ export class OllamaAdapter implements LocalLLMAdapter {
     throw lastError || new Error('Ollama chat failed');
   }
 
+  async complete(prompt: string, options: { system?: string; maxTokens?: number } = {}): Promise<string> {
+    const messages: Array<{ role: string; content: string }> = [];
+    if (options.system) messages.push({ role: 'system', content: options.system });
+    messages.push({ role: 'user', content: prompt });
+    return this.postChat(messages, options.maxTokens ?? 256, undefined, 20000, 0);
+  }
+
   private async generate(prompt: string, system?: string): Promise<string> {
     const messages: Array<{ role: string; content: string }> = [];
     if (system) messages.push({ role: 'system', content: system });
