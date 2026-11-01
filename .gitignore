@@ -4,3 +4,7 @@ dist/
 .DS_Store
 guardian.config.json
 .context-guardian/
+
+# Local agent tooling and private notes (kept on disk, not published)
+.serena/
+.agent-brain/
