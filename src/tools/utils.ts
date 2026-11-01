@@ -4,6 +4,7 @@ export interface SearchChunk {
   text: string;
   label: string;
   source: string;
+  startLine?: number;
 }
 
 export function collectSearchChunks(
@@ -17,6 +18,7 @@ export function collectSearchChunks(
     text: c.text,
     label: c.label,
     source: c.metadata.source || 'live',
+    startLine: Number(c.metadata.startLine) || undefined,
   }));
 
   const merged: SearchChunk[] = [...live];

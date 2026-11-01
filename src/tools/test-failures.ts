@@ -69,7 +69,7 @@ registerTool({
 
 const FAILURE_PATTERNS = [
   /FAIL(?:ED)?/i,
-  /AssertionError/i,
+  /Assert(?:ion)?Error/i,
   /TypeError/i,
   /ReferenceError/i,
   /SyntaxError/i,

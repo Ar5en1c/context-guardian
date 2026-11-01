@@ -4,7 +4,7 @@ import type { Config } from '../config.js';
 import type { LocalLLMAdapter } from '../local-llm/adapter.js';
 import { VectorStore } from '../index/store.js';
 import { analyzeRequest, extractRawContent } from './interceptor.js';
-import { rewriteRequest } from './rewriter.js';
+import { rewriteRequest, type RewriteResult } from './rewriter.js';
 import { createSSEHeaders, synthesizeSSEStream, synthesizeAnthropicSSEStream } from './streaming.js';
 import { getTool } from '../tools/registry.js';
 import * as openai from './adapters/openai.js';
@@ -16,24 +16,17 @@ import type { Stats } from '../display/dashboard.js';
 import { printStats } from '../display/dashboard.js';
 import { SessionStore } from '../index/session-store.js';
 import { renderDashboardHTML } from '../display/dashboard-html.js';
+import { APP_VERSION } from '../version.js';
+import { registerAllTools } from '../tools/register-all.js';
+import { appendLiteModeNote } from '../local-llm/lite-note.js';
 
 import { countTokens } from './interceptor.js';
 import { autoCompact } from './compaction.js';
 
-import '../tools/log-search.js';
-import '../tools/file-read.js';
-import '../tools/grep.js';
-import '../tools/summary.js';
-import '../tools/repo-map.js';
-import '../tools/file-tree.js';
-import '../tools/symbol-find.js';
-import '../tools/git-diff.js';
-import '../tools/test-failures.js';
-import '../tools/run-checks.js';
-
 const MAX_TOOL_ROUNDS = 10;
 
 export function createProxyServer(config: Config, llm: LocalLLMAdapter, stats: Stats, sessionStore?: SessionStore) {
+  registerAllTools();
   const app = new Hono();
   const store = new VectorStore(); // shared store for health/stats only
   const startedAt = Date.now();
@@ -42,7 +35,7 @@ export function createProxyServer(config: Config, llm: LocalLLMAdapter, stats: S
     const sessions = sessionStore ? sessionStore.listSessions(15) : [];
     const html = renderDashboardHTML({
       mode: 'proxy',
-      version: '0.3.0',
+      version: APP_VERSION,
       uptime: (Date.now() - startedAt) / 1000,
       intercepted: stats.intercepted,
       passedThrough: stats.passedThrough,
@@ -57,7 +50,9 @@ export function createProxyServer(config: Config, llm: LocalLLMAdapter, stats: S
   app.get('/health', (c) => {
     return c.json({
       status: 'ok',
-      version: '0.3.0',
+      version: APP_VERSION,
+      localLlm: llm.name,
+      mode: llm.name === 'lite' ? 'lite' : 'full',
       intercepted: stats.intercepted,
       passedThrough: stats.passedThrough,
       tokensSaved: stats.tokensSaved,
@@ -71,17 +66,17 @@ export function createProxyServer(config: Config, llm: LocalLLMAdapter, stats: S
 
   // OpenAI-compatible: POST /v1/chat/completions
   app.post('/v1/chat/completions', async (c) => {
-    return handleOpenAIRequest(c, config, llm, store, stats, sessionStore);
+    return handleProviderRequest(c, config, llm, stats, sessionStore, OPENAI_PROVIDER);
   });
 
   // Also handle without /v1 prefix
   app.post('/chat/completions', async (c) => {
-    return handleOpenAIRequest(c, config, llm, store, stats, sessionStore);
+    return handleProviderRequest(c, config, llm, stats, sessionStore, OPENAI_PROVIDER);
   });
 
   // Anthropic-compatible: POST /v1/messages
   app.post('/v1/messages', async (c) => {
-    return handleAnthropicRequest(c, config, llm, store, stats, sessionStore);
+    return handleProviderRequest(c, config, llm, stats, sessionStore, ANTHROPIC_PROVIDER);
   });
 
   // Passthrough for model listing
@@ -119,17 +114,20 @@ async function executeToolCalls(
   const promises = toolCalls.map(async (tc) => {
     const tool = getTool(tc.function.name);
     if (!tool) {
-      results.set(tc.id, `Unknown tool: ${tc.function.name}`);
+      results.set(tc.id, appendLiteModeNote(`Unknown tool: ${tc.function.name}`, llm.name));
       return;
     }
     const policyCheck = canExecuteTool(tc.function.name, config);
     if (!policyCheck.allowed) {
-      results.set(tc.id, `Tool blocked by policy: ${policyCheck.reason}`);
+      results.set(tc.id, appendLiteModeNote(`Tool blocked by policy: ${policyCheck.reason}`, llm.name));
       return;
     }
     try {
       const args = JSON.parse(tc.function.arguments);
-      const result = await tool.handler(args, { store, llm, sessionStore, sessionId });
+      const result = appendLiteModeNote(
+        await tool.handler(args, { store, llm, sessionStore, sessionId }),
+        llm.name,
+      );
       results.set(tc.id, result);
       log('debug', `Tool ${tc.function.name} returned ${result.length} chars`);
       // Track tool result in session store for hot-tail / cold-storage compaction
@@ -140,20 +138,51 @@ async function executeToolCalls(
         } catch { /* non-critical */ }
       }
     } catch (err) {
-      results.set(tc.id, `Error: ${err instanceof Error ? err.message : String(err)}`);
+      results.set(tc.id, appendLiteModeNote(`Error: ${err instanceof Error ? err.message : String(err)}`, llm.name));
     }
   });
   await Promise.all(promises);
   return results;
 }
 
-async function handleOpenAIRequest(
-  c: { req: { json: () => Promise<unknown>; header: (name: string) => string | undefined }; json: (data: unknown, status?: number) => Response; header: (name: string, value: string) => void; body: (data: ReadableStream) => Response },
+type ProxyRouteContext = {
+  req: { json: () => Promise<unknown>; header: (name: string) => string | undefined };
+  json: (data: unknown, status?: number) => Response;
+  header: (name: string, value: string) => void;
+  body: (data: ReadableStream) => Response;
+};
+
+interface ProviderInterceptContext<TRequest extends { model: string }> {
+  c: ProxyRouteContext;
+  config: Config;
+  llm: LocalLLMAdapter;
+  sessionStore?: SessionStore;
+  sessionId: string;
+  apiKey: string;
+  extraHeaders: Record<string, string>;
+  body: TRequest;
+  requestStore: VectorStore;
+  rewrite: RewriteResult;
+}
+
+interface ProviderAdapter<TRequest extends { model: string }> {
+  provider: 'openai' | 'anthropic';
+  invalidRequestMessage: string;
+  isFormat(body: unknown): body is TRequest;
+  extractApiKey(c: ProxyRouteContext): string;
+  extractMessages(body: TRequest): Array<{ role: string; content: unknown }>;
+  passthrough(cloudBase: string, apiKey: string, body: TRequest, c: ProxyRouteContext, extraHeaders: Record<string, string>): Promise<Response>;
+  runInterceptLoop(ctx: ProviderInterceptContext<TRequest>): Promise<Response>;
+  getCloudBase(config: Config): string;
+}
+
+async function handleProviderRequest<TRequest extends { model: string }>(
+  c: ProxyRouteContext,
   config: Config,
   llm: LocalLLMAdapter,
-  store: VectorStore,
   stats: Stats,
-  sessionStore?: SessionStore,
+  sessionStore: SessionStore | undefined,
+  adapter: ProviderAdapter<TRequest>,
 ) {
   let body: unknown;
   try {
@@ -162,33 +191,33 @@ async function handleOpenAIRequest(
     return c.json({ error: 'Invalid JSON body' }, 400);
   }
 
-  if (!openai.isOpenAIFormat(body)) {
-    return c.json({ error: 'Invalid request format' }, 400);
+  if (!adapter.isFormat(body)) {
+    return c.json({ error: adapter.invalidRequestMessage }, 400);
   }
 
-  const apiKey = extractApiKey(c.req.header('Authorization'));
+  const apiKey = adapter.extractApiKey(c);
   const headerGetter = (name: string) => c.req.header(name);
-  const sessionId = resolveSessionId(headerGetter, body, 'openai', apiKey);
+  const sessionId = resolveSessionId(headerGetter, body, adapter.provider, apiKey);
   const extraHeaders = extractForwardHeaders(headerGetter);
-  const messages = openai.extractMessages(body);
+  const messages = adapter.extractMessages(body);
   let decision = analyzeRequest(messages, config.threshold_tokens, config.intercept_policy);
   decision = applySessionScopeOverride(decision, sessionStore, sessionId);
 
   if (!decision.shouldIntercept) {
     stats.passedThrough++;
-    logRequest('passthrough', 'openai', decision.totalTokens, body.model);
+    logRequest('passthrough', adapter.provider, decision.totalTokens, body.model);
     logMetrics({
       timestamp: new Date().toISOString(),
-      provider: 'openai',
+      provider: adapter.provider,
       mode: 'passthrough',
       sessionId,
       model: body.model,
       inputTokens: decision.totalTokens,
     });
-    return forwardOpenAIPassthrough(config.cloud.openai_base, apiKey, body, c, extraHeaders);
+    return adapter.passthrough(adapter.getCloudBase(config), apiKey, body, c, extraHeaders);
   }
 
-  const requestStore = new VectorStore(); // per-request store to avoid race conditions
+  const requestStore = new VectorStore();
   let countedIntercept = false;
   try {
     const rawContent = extractRawContent(messages);
@@ -198,12 +227,12 @@ async function handleOpenAIRequest(
     );
 
     if (!rewrite.roi.shouldRewrite) {
-      log('passthrough', `Skipping rewrite due to ROI: ${rewrite.roi.reason}`);
+      log('passthrough', `Skipping ${adapter.provider} rewrite due to ROI: ${rewrite.roi.reason}`);
       stats.passedThrough++;
-      logRequest('passthrough', 'openai', decision.totalTokens, body.model);
+      logRequest('passthrough', adapter.provider, decision.totalTokens, body.model);
       logMetrics({
         timestamp: new Date().toISOString(),
-        provider: 'openai',
+        provider: adapter.provider,
         mode: 'passthrough',
         sessionId,
         model: body.model,
@@ -215,7 +244,7 @@ async function handleOpenAIRequest(
         goal: rewrite.goal,
         note: `roi_skip: ${rewrite.roi.reason}`,
       });
-      return forwardOpenAIPassthrough(config.cloud.openai_base, apiKey, body, c, extraHeaders);
+      return adapter.passthrough(adapter.getCloudBase(config), apiKey, body, c, extraHeaders);
     }
 
     stats.intercepted++;
@@ -229,10 +258,10 @@ async function handleOpenAIRequest(
       toolsInjected: rewrite.toolNames,
     };
     printStats(stats);
-    logRequest('intercept', 'openai', rewrite.inputTokens, body.model, rewrite.goal, rewrite.outputTokens);
+    logRequest('intercept', adapter.provider, rewrite.inputTokens, body.model, rewrite.goal, rewrite.outputTokens);
     logMetrics({
       timestamp: new Date().toISOString(),
-      provider: 'openai',
+      provider: adapter.provider,
       mode: decision.mode,
       sessionId,
       model: body.model,
@@ -244,75 +273,23 @@ async function handleOpenAIRequest(
       goal: rewrite.goal,
     });
 
-    const forwardReq = openai.buildForwardRequest(body, rewrite.messages, rewrite.tools);
-    const wasStreaming = Boolean(body.stream);
-
-    // For intercepted requests, always use non-stream to enable tool call loop,
-    // then re-synthesize SSE if the original request was streaming
-    forwardReq.stream = false;
-
-    // Multi-round tool call loop
-    let currentReq = forwardReq;
-    let currentMessages = [...forwardReq.messages] as Array<Record<string, unknown>>;
-
-    for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-      const cloudResponse = await openai.forwardToCloud(config.cloud.openai_base, apiKey, currentReq, extraHeaders);
-      const responseData = (await cloudResponse.json()) as openai.OpenAIResponse;
-
-      if (!openai.hasToolCalls(responseData)) {
-        if (wasStreaming) {
-          const headers = createSSEHeaders();
-          for (const [k, v] of Object.entries(headers)) c.header(k, v);
-          return c.body(synthesizeSSEStream(responseData));
-        }
-        return c.json(responseData);
-      }
-
-      const toolCalls = openai.extractToolCalls(responseData);
-      log('intercept', `Tool round ${round + 1}: ${toolCalls.map((t) => t.function.name).join(', ')}`);
-
-      const results = await executeToolCalls(toolCalls, requestStore, llm, config, sessionStore, sessionId);
-      const toolResultMsgs = openai.buildToolResultMessages(toolCalls, results);
-
-      currentMessages = [
-        ...currentMessages,
-        responseData.choices[0].message as unknown as Record<string, unknown>,
-        ...toolResultMsgs,
-      ];
-
-      if (sessionStore) {
-        const compacted = await autoCompact(
-          sessionStore,
-          llm,
-          normalizeOpenAIMessagesForCompaction(currentMessages),
-          { contextBudget: config.context_budget },
-          sessionId,
-        );
-        if (compacted.compacted) {
-          currentMessages = applyOpenAICompactionBoundary(currentMessages, compacted.summaryMessage);
-        }
-      }
-
-      currentReq = { ...forwardReq, messages: currentMessages as openai.OpenAIRequest['messages'] };
-    }
-
-    log('warn', `Hit max tool rounds (${MAX_TOOL_ROUNDS}), forcing final response`);
-    const finalReq = { ...currentReq };
-    delete finalReq.tools;
-    delete finalReq.tool_choice;
-    const finalRes = await openai.forwardToCloud(config.cloud.openai_base, apiKey, finalReq, extraHeaders);
-    const finalData = await finalRes.json();
-    if (wasStreaming) {
-      const headers = createSSEHeaders();
-      for (const [k, v] of Object.entries(headers)) c.header(k, v);
-      return c.body(synthesizeSSEStream(finalData));
-    }
-    return c.json(finalData);
+    return adapter.runInterceptLoop({
+      c,
+      config,
+      llm,
+      sessionStore,
+      sessionId,
+      apiKey,
+      extraHeaders,
+      body,
+      requestStore,
+      rewrite,
+    });
   } catch (err) {
-    log('error', `Intercept failed, falling back to passthrough: ${err instanceof Error ? err.message : String(err)}`);
+    log('error', `${adapter.provider} intercept failed, falling back: ${err instanceof Error ? err.message : String(err)}`);
     logMetrics({
       timestamp: new Date().toISOString(),
-      provider: 'openai',
+      provider: adapter.provider,
       mode: 'error',
       sessionId,
       model: body.model,
@@ -321,197 +298,190 @@ async function handleOpenAIRequest(
     });
     stats.passedThrough++;
     if (countedIntercept) stats.intercepted--;
-    return forwardOpenAIPassthrough(config.cloud.openai_base, apiKey, body, c, extraHeaders);
+    return adapter.passthrough(adapter.getCloudBase(config), apiKey, body, c, extraHeaders);
   }
 }
 
-async function handleAnthropicRequest(
-  c: { req: { json: () => Promise<unknown>; header: (name: string) => string | undefined }; json: (data: unknown, status?: number) => Response; header: (name: string, value: string) => void; body: (data: ReadableStream) => Response },
-  config: Config,
-  llm: LocalLLMAdapter,
-  store: VectorStore,
-  stats: Stats,
-  sessionStore?: SessionStore,
-) {
-  let body: unknown;
-  try {
-    body = await c.req.json();
-  } catch {
-    return c.json({ error: 'Invalid JSON body' }, 400);
-  }
+async function runOpenAIInterceptLoop(
+  ctx: ProviderInterceptContext<openai.OpenAIRequest>,
+): Promise<Response> {
+  const { c, config, llm, sessionStore, sessionId, apiKey, extraHeaders, body, requestStore, rewrite } = ctx;
+  const forwardReq = openai.buildForwardRequest(body, rewrite.messages, rewrite.tools);
+  const wasStreaming = Boolean(body.stream);
+  forwardReq.stream = false;
 
-  if (!anthropic.isAnthropicFormat(body)) {
-    return c.json({ error: 'Invalid Anthropic request format' }, 400);
-  }
+  let currentReq = forwardReq;
+  let currentMessages = [...forwardReq.messages] as Array<Record<string, unknown>>;
 
-  const apiKey = c.req.header('x-api-key') || '';
-  const headerGetter = (name: string) => c.req.header(name);
-  const sessionId = resolveSessionId(headerGetter, body, 'anthropic', apiKey);
-  const extraHeaders = extractForwardHeaders(headerGetter);
-  const messages = anthropic.extractMessages(body);
-  let decision = analyzeRequest(messages, config.threshold_tokens, config.intercept_policy);
-  decision = applySessionScopeOverride(decision, sessionStore, sessionId);
+  for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+    const cloudResponse = await openai.forwardToCloud(config.cloud.openai_base, apiKey, currentReq, extraHeaders);
+    const responseData = (await cloudResponse.json()) as openai.OpenAIResponse;
 
-  if (!decision.shouldIntercept) {
-    stats.passedThrough++;
-    logRequest('passthrough', 'anthropic', decision.totalTokens, body.model);
-    logMetrics({
-      timestamp: new Date().toISOString(),
-      provider: 'anthropic',
-      mode: 'passthrough',
-      sessionId,
-      model: body.model,
-      inputTokens: decision.totalTokens,
-    });
-    return forwardAnthropicPassthrough(config.cloud.anthropic_base, apiKey, body, c, extraHeaders);
-  }
+    if (!openai.hasToolCalls(responseData)) {
+      if (wasStreaming) {
+        const headers = createSSEHeaders();
+        for (const [k, v] of Object.entries(headers)) c.header(k, v);
+        return c.body(synthesizeSSEStream(responseData));
+      }
+      return c.json(responseData);
+    }
 
-  const requestStore = new VectorStore(); // per-request store for Anthropic
-  let countedIntercept = false;
-  try {
-    const rawContent = extractRawContent(messages);
-    const rewrite = await rewriteRequest(
-      rawContent, messages, llm, requestStore, config.tools, config.context_budget,
-      { sessionStore: sessionStore || undefined, sessionId, routeMode: decision.mode, decisionReasons: decision.reasons },
-    );
+    const toolCalls = openai.extractToolCalls(responseData);
+    log('intercept', `Tool round ${round + 1}: ${toolCalls.map((t) => t.function.name).join(', ')}`);
 
-    if (!rewrite.roi.shouldRewrite) {
-      log('passthrough', `Skipping Anthropic rewrite due to ROI: ${rewrite.roi.reason}`);
-      stats.passedThrough++;
-      logRequest('passthrough', 'anthropic', decision.totalTokens, body.model);
-      logMetrics({
-        timestamp: new Date().toISOString(),
-        provider: 'anthropic',
-        mode: 'passthrough',
+    const results = await executeToolCalls(toolCalls, requestStore, llm, config, sessionStore, sessionId);
+    const toolResultMsgs = openai.buildToolResultMessages(toolCalls, results);
+
+    currentMessages = [
+      ...currentMessages,
+      responseData.choices[0].message as unknown as Record<string, unknown>,
+      ...toolResultMsgs,
+    ];
+
+    if (sessionStore) {
+      const compacted = await autoCompact(
+        sessionStore,
+        llm,
+        normalizeOpenAIMessagesForCompaction(currentMessages),
+        { contextBudget: config.context_budget },
         sessionId,
-        model: body.model,
-        inputTokens: rewrite.inputTokens,
-        outputTokens: rewrite.outputTokens,
-        tokenReduction: rewrite.inputTokens > 0
-          ? 1 - rewrite.outputTokens / rewrite.inputTokens
-          : 0,
-        goal: rewrite.goal,
-        note: `roi_skip: ${rewrite.roi.reason}`,
-      });
-      return forwardAnthropicPassthrough(config.cloud.anthropic_base, apiKey, body, c, extraHeaders);
-    }
-
-    stats.intercepted++;
-    countedIntercept = true;
-
-    stats.tokensSaved += rewrite.inputTokens - rewrite.outputTokens;
-    stats.lastIntercept = {
-      inTokens: rewrite.inputTokens,
-      outTokens: rewrite.outputTokens,
-      goal: rewrite.goal,
-      toolsInjected: rewrite.toolNames,
-    };
-    printStats(stats);
-    logRequest('intercept', 'anthropic', rewrite.inputTokens, body.model, rewrite.goal, rewrite.outputTokens);
-    logMetrics({
-      timestamp: new Date().toISOString(),
-      provider: 'anthropic',
-      mode: decision.mode,
-      sessionId,
-      model: body.model,
-      inputTokens: rewrite.inputTokens,
-      outputTokens: rewrite.outputTokens,
-      tokenReduction: rewrite.inputTokens > 0
-        ? 1 - rewrite.outputTokens / rewrite.inputTokens
-        : 0,
-      goal: rewrite.goal,
-    });
-
-    const forwardReq = anthropic.buildForwardRequest(body, rewrite.messages, rewrite.tools);
-    const wasStreaming = Boolean(body.stream);
-    forwardReq.stream = false;
-
-    // Multi-round tool call loop for Anthropic
-    let currentReq = forwardReq;
-
-    for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-      const cloudResponse = await anthropic.forwardToCloud(config.cloud.anthropic_base, apiKey, currentReq, extraHeaders);
-      const responseData = (await cloudResponse.json()) as anthropic.AnthropicResponse;
-
-      if (!anthropic.hasToolUse(responseData)) {
-        if (wasStreaming) {
-          const headers = createSSEHeaders();
-          for (const [k, v] of Object.entries(headers)) c.header(k, v);
-          return c.body(synthesizeAnthropicSSEStream(responseData));
-        }
-        return c.json(responseData);
-      }
-
-      const toolUseBlocks = anthropic.extractToolUse(responseData);
-      log('intercept', `Anthropic tool round ${round + 1}: ${toolUseBlocks.map((t) => t.name).join(', ')}`);
-
-      const toolResults: anthropic.ToolResultBlock[] = [];
-      for (const tu of toolUseBlocks) {
-        const tool = getTool(tu.name);
-        if (!tool) {
-          toolResults.push({ type: 'tool_result', tool_use_id: tu.id, content: `Unknown tool: ${tu.name}` });
-          continue;
-        }
-        const policyCheck = canExecuteTool(tu.name, config);
-        if (!policyCheck.allowed) {
-          toolResults.push({ type: 'tool_result', tool_use_id: tu.id, content: `Tool blocked by policy: ${policyCheck.reason}` });
-          continue;
-        }
-        try {
-          const result = await tool.handler(tu.input as Record<string, unknown>, { store: requestStore, llm, sessionStore, sessionId });
-          if (sessionStore) {
-            const args = (tu.input as Record<string, unknown>) || {};
-            const query = args.query || args.pattern || args.topic || '';
-            sessionStore.addToolResult(tu.name, String(query), result, countTokens(result), sessionId);
-          }
-          toolResults.push({ type: 'tool_result', tool_use_id: tu.id, content: result });
-        } catch (err) {
-          toolResults.push({ type: 'tool_result', tool_use_id: tu.id, content: `Error: ${err instanceof Error ? err.message : String(err)}` });
-        }
-      }
-
-      currentReq = anthropic.appendToolResults(currentReq, responseData, toolResults);
-      if (sessionStore) {
-        const compacted = await autoCompact(
-          sessionStore,
-          llm,
-          normalizeAnthropicMessagesForCompaction(currentReq),
-          { contextBudget: config.context_budget },
-          sessionId,
-        );
-        if (compacted.compacted) {
-          currentReq = applyAnthropicCompactionBoundary(currentReq, compacted.summaryMessage);
-        }
+      );
+      if (compacted.compacted) {
+        currentMessages = applyOpenAICompactionBoundary(currentMessages, compacted.summaryMessage);
       }
     }
 
-    log('warn', `Hit max tool rounds (${MAX_TOOL_ROUNDS}) on Anthropic, forcing final`);
-    const finalReq = { ...currentReq };
-    delete finalReq.tools;
-    const finalRes = await anthropic.forwardToCloud(config.cloud.anthropic_base, apiKey, finalReq, extraHeaders);
-    const finalData = await finalRes.json();
-    if (wasStreaming) {
-      const headers = createSSEHeaders();
-      for (const [k, v] of Object.entries(headers)) c.header(k, v);
-      return c.body(synthesizeAnthropicSSEStream(finalData));
-    }
-    return c.json(finalData);
-  } catch (err) {
-    log('error', `Anthropic intercept failed, falling back: ${err instanceof Error ? err.message : String(err)}`);
-    logMetrics({
-      timestamp: new Date().toISOString(),
-      provider: 'anthropic',
-      mode: 'error',
-      sessionId,
-      model: body.model,
-      inputTokens: decision.totalTokens,
-      note: err instanceof Error ? err.message : String(err),
-    });
-    stats.passedThrough++;
-    if (countedIntercept) stats.intercepted--;
-    return forwardAnthropicPassthrough(config.cloud.anthropic_base, apiKey, body, c, extraHeaders);
+    currentReq = { ...forwardReq, messages: currentMessages as openai.OpenAIRequest['messages'] };
   }
+
+  log('warn', `Hit max tool rounds (${MAX_TOOL_ROUNDS}), forcing final response`);
+  const finalReq = { ...currentReq };
+  delete finalReq.tools;
+  delete finalReq.tool_choice;
+  const finalRes = await openai.forwardToCloud(config.cloud.openai_base, apiKey, finalReq, extraHeaders);
+  const finalData = await finalRes.json();
+  if (wasStreaming) {
+    const headers = createSSEHeaders();
+    for (const [k, v] of Object.entries(headers)) c.header(k, v);
+    return c.body(synthesizeSSEStream(finalData));
+  }
+  return c.json(finalData);
 }
+
+async function runAnthropicInterceptLoop(
+  ctx: ProviderInterceptContext<anthropic.AnthropicRequest>,
+): Promise<Response> {
+  const { c, config, llm, sessionStore, sessionId, apiKey, extraHeaders, body, requestStore, rewrite } = ctx;
+  const forwardReq = anthropic.buildForwardRequest(body, rewrite.messages, rewrite.tools);
+  const wasStreaming = Boolean(body.stream);
+  forwardReq.stream = false;
+
+  let currentReq = forwardReq;
+  for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+    const cloudResponse = await anthropic.forwardToCloud(config.cloud.anthropic_base, apiKey, currentReq, extraHeaders);
+    const responseData = (await cloudResponse.json()) as anthropic.AnthropicResponse;
+
+    if (!anthropic.hasToolUse(responseData)) {
+      if (wasStreaming) {
+        const headers = createSSEHeaders();
+        for (const [k, v] of Object.entries(headers)) c.header(k, v);
+        return c.body(synthesizeAnthropicSSEStream(responseData));
+      }
+      return c.json(responseData);
+    }
+
+    const toolUseBlocks = anthropic.extractToolUse(responseData);
+    log('intercept', `Anthropic tool round ${round + 1}: ${toolUseBlocks.map((t) => t.name).join(', ')}`);
+
+    const toolResults: anthropic.ToolResultBlock[] = [];
+    for (const tu of toolUseBlocks) {
+      const tool = getTool(tu.name);
+      if (!tool) {
+        toolResults.push({
+          type: 'tool_result',
+          tool_use_id: tu.id,
+          content: appendLiteModeNote(`Unknown tool: ${tu.name}`, llm.name),
+        });
+        continue;
+      }
+      const policyCheck = canExecuteTool(tu.name, config);
+      if (!policyCheck.allowed) {
+        toolResults.push({
+          type: 'tool_result',
+          tool_use_id: tu.id,
+          content: appendLiteModeNote(`Tool blocked by policy: ${policyCheck.reason}`, llm.name),
+        });
+        continue;
+      }
+      try {
+        const result = appendLiteModeNote(
+          await tool.handler(tu.input as Record<string, unknown>, { store: requestStore, llm, sessionStore, sessionId }),
+          llm.name,
+        );
+        if (sessionStore) {
+          const args = (tu.input as Record<string, unknown>) || {};
+          const query = args.query || args.pattern || args.topic || '';
+          sessionStore.addToolResult(tu.name, String(query), result, countTokens(result), sessionId);
+        }
+        toolResults.push({ type: 'tool_result', tool_use_id: tu.id, content: result });
+      } catch (err) {
+        toolResults.push({
+          type: 'tool_result',
+          tool_use_id: tu.id,
+          content: appendLiteModeNote(`Error: ${err instanceof Error ? err.message : String(err)}`, llm.name),
+        });
+      }
+    }
+
+    currentReq = anthropic.appendToolResults(currentReq, responseData, toolResults);
+    if (sessionStore) {
+      const compacted = await autoCompact(
+        sessionStore,
+        llm,
+        normalizeAnthropicMessagesForCompaction(currentReq),
+        { contextBudget: config.context_budget },
+        sessionId,
+      );
+      if (compacted.compacted) {
+        currentReq = applyAnthropicCompactionBoundary(currentReq, compacted.summaryMessage);
+      }
+    }
+  }
+
+  log('warn', `Hit max tool rounds (${MAX_TOOL_ROUNDS}) on Anthropic, forcing final`);
+  const finalReq = { ...currentReq };
+  delete finalReq.tools;
+  const finalRes = await anthropic.forwardToCloud(config.cloud.anthropic_base, apiKey, finalReq, extraHeaders);
+  const finalData = await finalRes.json();
+  if (wasStreaming) {
+    const headers = createSSEHeaders();
+    for (const [k, v] of Object.entries(headers)) c.header(k, v);
+    return c.body(synthesizeAnthropicSSEStream(finalData));
+  }
+  return c.json(finalData);
+}
+
+const OPENAI_PROVIDER: ProviderAdapter<openai.OpenAIRequest> = {
+  provider: 'openai',
+  invalidRequestMessage: 'Invalid request format',
+  isFormat: openai.isOpenAIFormat,
+  extractApiKey: (c) => extractApiKey(c.req.header('Authorization')),
+  extractMessages: openai.extractMessages,
+  passthrough: forwardOpenAIPassthrough,
+  runInterceptLoop: runOpenAIInterceptLoop,
+  getCloudBase: (config) => config.cloud.openai_base,
+};
+
+const ANTHROPIC_PROVIDER: ProviderAdapter<anthropic.AnthropicRequest> = {
+  provider: 'anthropic',
+  invalidRequestMessage: 'Invalid Anthropic request format',
+  isFormat: anthropic.isAnthropicFormat,
+  extractApiKey: (c) => c.req.header('x-api-key') || '',
+  extractMessages: anthropic.extractMessages,
+  passthrough: forwardAnthropicPassthrough,
+  runInterceptLoop: runAnthropicInterceptLoop,
+  getCloudBase: (config) => config.cloud.anthropic_base,
+};
 
 async function forwardOpenAIPassthrough(
   cloudBase: string,

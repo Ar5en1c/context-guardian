@@ -1,5 +1,3 @@
-import { createParser, type EventSourceMessage } from 'eventsource-parser';
-
 export function createSSEHeaders(): Record<string, string> {
   return {
     'Content-Type': 'text/event-stream',
@@ -109,41 +107,3 @@ export function synthesizeAnthropicSSEStream(jsonResponse: unknown): ReadableStr
   });
 }
 
-export function parseSSEStream(
-  body: ReadableStream<Uint8Array>,
-  onEvent: (data: string) => void,
-  onDone: () => void,
-): void {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let doneEmitted = false;
-
-  const emitDone = () => {
-    if (doneEmitted) return;
-    doneEmitted = true;
-    onDone();
-  };
-
-  const parser = createParser({
-    onEvent(event: EventSourceMessage) {
-      if (event.data === '[DONE]') {
-        emitDone();
-        return;
-      }
-      onEvent(event.data);
-    },
-  });
-
-  (async () => {
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        parser.feed(decoder.decode(value, { stream: true }));
-      }
-    } finally {
-      reader.releaseLock();
-      emitDone();
-    }
-  })();
-}

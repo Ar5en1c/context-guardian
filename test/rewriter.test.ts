@@ -110,4 +110,44 @@ describe('rewriteRequest', () => {
       if (existsSync(dbPath)) unlinkSync(dbPath);
     }
   });
+
+  it('prefers passthrough ROI for very small focused prompts', async () => {
+    const store = new VectorStore();
+    const rawContent = 'Fix login bug in auth.ts\nERROR: invalid token';
+
+    const result = await rewriteRequest(
+      rawContent,
+      [{ role: 'user', content: rawContent }],
+      mockLLM,
+      store,
+      ['log_search', 'file_read', 'grep', 'summary'],
+      1200,
+      { routeMode: 'full_rewrite', decisionReasons: ['threshold'] },
+    );
+
+    expect(result.roi.shouldRewrite).toBe(false);
+    expect(result.roi.reason.toLowerCase()).toContain('small');
+  });
+
+  it('propagates routing mode and reasons into system instructions', async () => {
+    const store = new VectorStore();
+    const rawContent = [
+      'Please debug this auth issue',
+      '2026-04-07T12:00:00Z ERROR auth timeout ETIMEDOUT while refreshing JWKS',
+      'retry_backoff_ms: 250',
+    ].join('\n');
+
+    const result = await rewriteRequest(
+      rawContent,
+      [{ role: 'user', content: rawContent }],
+      mockLLM,
+      store,
+      ['log_search', 'file_read', 'grep', 'summary'],
+      1200,
+      { routeMode: 'context_shape', decisionReasons: ['log-heavy context', 'mixed debugging context'] },
+    );
+
+    expect(result.messages[0].content).toContain('ROUTING CONTEXT:');
+    expect(result.messages[0].content).toContain('ROUTING SIGNALS: log-heavy context, mixed debugging context');
+  });
 });

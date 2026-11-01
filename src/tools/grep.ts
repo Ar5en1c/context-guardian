@@ -24,12 +24,19 @@ registerTool({
     if (!pattern) return 'Error: pattern is required';
 
     let regexSource: string;
+    let treatedAsLiteral = false;
     let regexFlags = 'gi';
-    try {
-      const test = new RegExp(pattern, regexFlags);
-      regexSource = test.source;
-    } catch {
-      regexSource = pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (shouldTreatPatternAsLiteral(pattern)) {
+      treatedAsLiteral = true;
+      regexSource = escapeRegex(pattern);
+    } else {
+      try {
+        const test = new RegExp(pattern, regexFlags);
+        regexSource = test.source;
+      } catch {
+        treatedAsLiteral = true;
+        regexSource = escapeRegex(pattern);
+      }
     }
 
     const collectMatches = (chunks: Array<{ text: string; source: string }>) => {
@@ -78,13 +85,31 @@ registerTool({
     }
 
     if (matches.length === 0) {
+      if (treatedAsLiteral) {
+        return `Pattern "${pattern}" was treated as a literal string for safety.\nNo matches found for pattern "${pattern}"`;
+      }
       return `No matches found for pattern "${pattern}"`;
     }
 
     const out = matches.map((m, i) =>
       `[${i + 1}] ${m.source}:${m.lineNum}\n${m.context}`
     );
-
-    return out.join('\n\n');
+    if (!treatedAsLiteral) return out.join('\n\n');
+    return `Pattern "${pattern}" was treated as a literal string for safety.\n\n${out.join('\n\n')}`;
   },
 });
+
+const MAX_PATTERN_LENGTH = 256;
+
+function shouldTreatPatternAsLiteral(pattern: string): boolean {
+  if (pattern.length > MAX_PATTERN_LENGTH) return true;
+  if (/\(\?[:!=<]/.test(pattern)) return true; // advanced groups/lookarounds
+  if (/\\[1-9]/.test(pattern)) return true; // backreferences
+  if (/(\([^)]*[+*][^)]*\))[+*{]/.test(pattern)) return true; // nested quantifiers
+  if (/\.\*.*\.\*/.test(pattern)) return true; // broad wildcard chains
+  return false;
+}
+
+function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}

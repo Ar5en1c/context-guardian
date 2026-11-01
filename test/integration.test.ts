@@ -376,6 +376,58 @@ describe('integration: proxy + mock cloud server', () => {
     }
   });
 
+  it('handles concurrent intercepted requests without cross-session contamination', async () => {
+    const testDbPath = '/tmp/test-concurrent-session-isolation.db';
+    if (existsSync(testDbPath)) unlinkSync(testDbPath);
+    const sessionStore = new SessionStore('bootstrap', testDbPath);
+    await sessionStore.ensureReady();
+
+    try {
+      const config = loadConfig({
+        port: PROXY_PORT,
+        threshold_tokens: 20,
+        cloud: { openai_base: `http://localhost:${MOCK_CLOUD_PORT}`, anthropic_base: '' },
+      });
+      const stats = createStats();
+      const proxy = createProxyServer(config, mockLLM, stats, sessionStore);
+
+      const send = (sessionId: string, token: string) => proxy.request('/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer test',
+          'x-context-guardian-session': sessionId,
+        },
+        body: JSON.stringify({
+          model: 'mock-model',
+          messages: [{ role: 'user', content: `${token}\n${'ERROR: auth timeout ETIMEDOUT\n'.repeat(60)}` }],
+        }),
+      });
+
+      const [aRes, bRes] = await Promise.all([
+        send('concurrent-A', 'ALPHA_ONLY_TOKEN_9812'),
+        send('concurrent-B', 'BETA_ONLY_TOKEN_7761'),
+      ]);
+
+      expect(aRes.status).toBe(200);
+      expect(bRes.status).toBe(200);
+      expect(stats.intercepted + stats.passedThrough).toBeGreaterThanOrEqual(2);
+
+      const alphaInA = sessionStore.searchLike('ALPHA_ONLY_TOKEN_9812', 20, 'concurrent-A');
+      const alphaInB = sessionStore.searchLike('ALPHA_ONLY_TOKEN_9812', 20, 'concurrent-B');
+      const betaInA = sessionStore.searchLike('BETA_ONLY_TOKEN_7761', 20, 'concurrent-A');
+      const betaInB = sessionStore.searchLike('BETA_ONLY_TOKEN_7761', 20, 'concurrent-B');
+
+      expect(alphaInA.length).toBeGreaterThan(0);
+      expect(alphaInB.length).toBe(0);
+      expect(betaInA.length).toBe(0);
+      expect(betaInB.length).toBeGreaterThan(0);
+    } finally {
+      sessionStore.close();
+      if (existsSync(testDbPath)) unlinkSync(testDbPath);
+    }
+  });
+
   it('promotes small broad-scope prompts when a session already has indexed corpus', async () => {
     const testDbPath = '/tmp/test-task-profiler-session-scope.db';
     if (existsSync(testDbPath)) unlinkSync(testDbPath);

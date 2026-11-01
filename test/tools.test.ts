@@ -14,6 +14,7 @@ import '../src/tools/symbol-find.js';
 import '../src/tools/git-diff.js';
 import '../src/tools/test-failures.js';
 import '../src/tools/run-checks.js';
+import '../src/tools/repo-import.js';
 
 import { getTool, getToolDefinitions, toOpenAIToolFormat } from '../src/tools/registry.js';
 import { resolveCheckCommand } from '../src/tools/run-checks.js';
@@ -44,8 +45,10 @@ describe('tool registry', () => {
     expect(getTool('git_diff')).toBeDefined();
     expect(getTool('test_failures')).toBeDefined();
     expect(getTool('run_checks')).toBeDefined();
+    expect(getTool('repo_import')).toBeDefined();
     expect(getTool('run_checks')!.definition.mode).toBe('execute');
     expect(getTool('test_failures')!.definition.mode).toBe('execute');
+    expect(getTool('repo_import')!.definition.mode).toBe('execute');
   });
 
   it('generates OpenAI tool format', () => {
@@ -128,6 +131,15 @@ describe('grep tool', () => {
     const tool = getTool('grep')!;
     const result = await tool.handler({ pattern: 'CRITICAL_FAILURE' }, { store, llm: mockLLM });
     expect(result).toContain('No matches found');
+  });
+
+  it('treats potentially catastrophic regex as a safe literal search', async () => {
+    const store = new VectorStore();
+    store.add(makeChunk('1', `${'a'.repeat(400)}!`, 'log'), []);
+
+    const tool = getTool('grep')!;
+    const result = await tool.handler({ pattern: '^(a+)+$' }, { store, llm: mockLLM });
+    expect(result).toContain('treated as a literal string for safety');
   });
 });
 

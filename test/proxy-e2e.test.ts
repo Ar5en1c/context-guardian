@@ -3,6 +3,7 @@ import { createProxyServer } from '../src/proxy/server.js';
 import { loadConfig } from '../src/config.js';
 import { createStats } from '../src/display/dashboard.js';
 import type { LocalLLMAdapter } from '../src/local-llm/adapter.js';
+import { APP_VERSION } from '../src/version.js';
 
 const mockLLM: LocalLLMAdapter = {
   name: 'mock',
@@ -29,7 +30,7 @@ describe('proxy server', () => {
 
     const body = await res.json();
     expect(body.status).toBe('ok');
-    expect(body.version).toBe('0.3.0');
+    expect(body.version).toBe(APP_VERSION);
   });
 
   it('returns 400 for invalid request body', async () => {
