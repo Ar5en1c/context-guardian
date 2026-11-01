@@ -1,53 +1,79 @@
 # Context Guardian OSS Benchmark Results
 
-**Date:** 2026-04-08  
-**Mode:** local  
-**Repeats:** 3  
-**Version:** 1.0.0  
+**Date:** 2026-04-15  
+**Mode:** local competitive benchmark  
+**Repeats:** 5  
+**Version:** 0.3.1  
 **Scenarios:** 12  
+**Competitive arms:** serena_actual  
 
 ## Claims
 
 | Claim | Status | Evidence | Caveats |
 |-------|--------|----------|---------|
-| Context Guardian reduces cloud token usage on large contexts | **SUPPORTED** | 96.3% mean reduction [95.5%, 97.0%] 95% CI | On scenarios with >10K tokens of context; N=18, 3 repeats |
-| Context Guardian preserves answer accuracy (within 5pp) | **SUPPORTED** | 0.0pp delta [0.0pp, 0.0pp] 95% CI | N=18; 3 repeats; 12 scenarios |
-| Context Guardian has acceptable latency overhead (<3x) | **NOT_SUPPORTED** | 55.27x mean, CI upper 74.38x | -- |
-| Context Guardian correctly passes through small/focused prompts (FPR < 20%) | **SUPPORTED** | 0.0% FPR [0.0%, 0.0%] 95% CI | 12 negative scenarios tested |
-| Context Guardian activates reliably on large/noisy contexts (FNR < 10%) | **SUPPORTED** | 0.0% FNR [0.0%, 0.0%] 95% CI | 12 positive scenarios tested |
+| Full mode reduces cloud token usage on large contexts | **SUPPORTED** | 97.2% mean reduction [96.8%, 97.6%] 95% CI | N=30; 5 repeats |
+| Full mode preserves surfaced evidence relative to raw context | **SUPPORTED** | -1.3pp delta [-3.1pp, 0.5pp] 95% CI | N=30; 5 repeats; 12 scenarios |
+| Full mode surfaces correct evidence more reliably than flat keyword retrieval on mixed large contexts | **SUPPORTED** | 7.4pp hit-rate delta [3.2pp, 11.7pp] 95% CI | 6 should-help scenarios |
+| Lite mode outperforms flat keyword retrieval on mixed large contexts | **SUPPORTED** | 7.4pp hit-rate delta [3.2pp, 11.7pp] 95% CI | 6 should-help scenarios |
+| Full mode correctly passes through small or already focused prompts (FPR < 20%) | **SUPPORTED** | 0.0% [0.0%, 0.0%] 95% CI | 4 relevant scenarios |
+| Full mode activates on large or noisy contexts when it should (FNR < 10%) | **SUPPORTED** | 0.0% [0.0%, 0.0%] 95% CI | 6 relevant scenarios |
+| Full mode has modest local latency overhead (<3x) | **NOT_SUPPORTED** | 215.35x mean, CI upper 262.42x | -- |
 
 ## Per-Scenario Results
 
-| Scenario | Size | Expected | Tokens | Baseline Acc | CG Acc | Token Reduction | Intercepted |
-|----------|------|----------|--------|-------------|--------|-----------------|-------------|
-| Small clean bug fix request | small | should_not_help | 74 | 100.0% | 100.0% | -- | No |
-| Small focused config question | small | should_not_help | 98 | 100.0% | 100.0% | -- | No |
-| Single focused TypeScript file review | medium | should_not_help | 386 | 100.0% | 100.0% | -- | No |
-| Adversarial: many error keywords but focused content | medium | should_not_help | 195 | 100.0% | 100.0% | -- | No |
-| Medium auth timeout incident | medium | marginal | 3,617 | 100.0% | 100.0% | 66.8% | Yes |
-| Medium memory leak triage | medium | marginal | 3,602 | 100.0% | 100.0% | 67.5% | Yes |
-| Large: auth incident in 30K noise | large | should_help | 30,346 | 100.0% | 100.0% | 96.1% | Yes |
-| Large: API migration spec in mixed artifacts | large | should_help | 23,822 | 100.0% | 100.0% | 95.0% | Yes |
-| Large: data analysis across mixed artifacts | large | should_help | 19,512 | 100.0% | 100.0% | 94.0% | Yes |
-| Huge: full repo dump architecture question | huge | should_help | 81,227 | 100.0% | 100.0% | 98.5% | Yes |
-| Huge: CI pipeline failure with full build log | huge | should_help | 59,447 | 100.0% | 100.0% | 98.0% | Yes |
-| Large: memory leak in deployment noise | large | should_help | 29,264 | 100.0% | 100.0% | 96.0% | Yes |
+| Scenario | Size | Expected | Tokens | Raw Acc | Full Hit | Lite Hit | Flat Hit | Repomix Hit | Serena Hit | Full Token Reduction | Intercepted |
+|----------|------|----------|--------|---------|----------|----------|----------|-------------|------------|----------------------|-------------|
+| Small clean bug fix request | small | should_not_help | 74 | 100.0% | 100.0% | 100.0% | 100.0% | n/a | 0.0% | 0.0% | No |
+| Small focused config question | small | should_not_help | 98 | 100.0% | 100.0% | 100.0% | 100.0% | n/a | 0.0% | 0.0% | No |
+| Single focused TypeScript file review | medium | should_not_help | 386 | 100.0% | 100.0% | 100.0% | 100.0% | n/a | 0.0% | 0.0% | No |
+| Adversarial: many error keywords but focused content | medium | should_not_help | 195 | 100.0% | 100.0% | 100.0% | 100.0% | n/a | 0.0% | 0.0% | No |
+| Medium auth timeout incident | medium | marginal | 3,628 | 100.0% | 100.0% | 100.0% | 83.3% | n/a | 16.7% | 75.5% | Yes |
+| Medium memory leak triage | medium | marginal | 3,606 | 100.0% | 100.0% | 100.0% | 100.0% | n/a | 0.0% | 75.3% | Yes |
+| Large: auth incident in 30K noise | large | should_help | 30,373 | 100.0% | 100.0% | 100.0% | 83.3% | n/a | 16.7% | 97.1% | Yes |
+| Large: API migration spec in mixed artifacts | large | should_help | 23,830 | 100.0% | 100.0% | 100.0% | 100.0% | n/a | 0.0% | 96.3% | Yes |
+| Large: data analysis across mixed artifacts | large | should_help | 19,512 | 100.0% | 100.0% | 100.0% | 100.0% | n/a | 33.3% | 95.6% | Yes |
+| Huge: full repo dump architecture question | huge | should_help | 81,227 | 100.0% | 92.0% | 92.0% | 64.0% | n/a | 0.0% | 98.9% | Yes |
+| Huge: CI pipeline failure with full build log | huge | should_help | 59,447 | 100.0% | 100.0% | 100.0% | 100.0% | n/a | 0.0% | 98.5% | Yes |
+| Large: memory leak in deployment noise | large | should_help | 29,264 | 100.0% | 100.0% | 100.0% | 100.0% | n/a | 0.0% | 96.9% | Yes |
+
+## Competitive Arms (Actual Tools)
+
+| Scenario | Repomix availability | Serena availability |
+|----------|----------------------|---------------------|
+| Small clean bug fix request | 0/0 (arm unavailable) | 5/5 (tool=search_for_pattern; calls=2/2) |
+| Small focused config question | 0/0 (arm unavailable) | 5/5 (tool=search_for_pattern; calls=1/1) |
+| Single focused TypeScript file review | 0/0 (arm unavailable) | 5/5 (tool=search_for_pattern; calls=3/3) |
+| Adversarial: many error keywords but focused content | 0/0 (arm unavailable) | 5/5 (tool=search_for_pattern; calls=3/3) |
+| Medium auth timeout incident | 0/0 (arm unavailable) | 5/5 (tool=search_for_pattern; calls=6/6) |
+| Medium memory leak triage | 0/0 (arm unavailable) | 5/5 (tool=search_for_pattern; calls=6/6) |
+| Large: auth incident in 30K noise | 0/0 (arm unavailable) | 5/5 (tool=search_for_pattern; calls=6/6) |
+| Large: API migration spec in mixed artifacts | 0/0 (arm unavailable) | 5/5 (tool=search_for_pattern; calls=6/6) |
+| Large: data analysis across mixed artifacts | 0/0 (arm unavailable) | 5/5 (tool=search_for_pattern; calls=3/3) |
+| Huge: full repo dump architecture question | 0/0 (arm unavailable) | 5/5 (tool=search_for_pattern; calls=5/5) |
+| Huge: CI pipeline failure with full build log | 0/0 (arm unavailable) | 5/5 (tool=search_for_pattern; calls=6/6) |
+| Large: memory leak in deployment noise | 0/0 (arm unavailable) | 5/5 (tool=search_for_pattern; calls=6/6) |
 
 ## Methodology
 
-- **3 repeats** per scenario with fresh VectorStore per run
-- **95% CI** computed via Student's t-distribution
-- **Facts scattered** at random depths (not head/tail) to avoid primacy/recency bias
-- **Noise is realistic**: mixed log formats, code, configs, k8s events, prose
-- **Negative scenarios included**: 4 scenarios where CG should NOT rewrite
-- **Ground truth is regex-checked**: no subjective scoring
-- **Local mode**: uses mock LLM + real indexing/routing/rewriting pipeline
-  - Measures routing correctness, information preservation, and token reduction
-  - Does NOT measure cloud LLM reasoning quality (use `--mode cloud` for that)
+- **5 repeats** per scenario with fresh stores and deterministic noise seeds
+- **95% CI** uses Student's t-distribution
+- **Questions are natural-language probes**, not raw config keys copied from the source
+- **Facts are scattered** through mixed logs, configs, code, and prose rather than planted at the head or tail
+- **Routing/token metrics** use the real interceptor + rewriter pipeline in-process
+- **Retrieval quality (core claims)** compares three in-process arms on the same indexed context:
+  - `context_guardian_full`: semantic embeddings + label-aware routing
+  - `context_guardian_lite`: heuristic labels + lexical retrieval
+  - `flat_keyword`: keyword-only retrieval with no labels or semantic signal
+- **Competitive arms (actual tools)** are reported when available:
+  - `repomix_actual`: packs generated repository context through Repomix, then scores retrieved evidence
+  - `serena_actual`: calls a live Serena MCP server (`SERENA_MCP_URL`) and scores tool-returned evidence
+- **Baseline accuracy** checks whether the raw context contains the required facts at all
 
 ## Known Limitations
 
-- Synthetic scenarios authored by one team; no external corpus
-- Single-turn only; no multi-turn conversation benchmarks
-- Local mode uses mock embeddings, not real LLM embeddings
-- Ground truth extraction uses regex, which can have false positives
+- Synthetic scenarios authored in-repo; still not an external corpus
+- Single-turn only; no multi-turn memory benchmark yet
+- Full-mode semantic adapter is deterministic and local to the benchmark, not a real external model
+- Retrieval hit rate measures surfaced evidence, not final cloud-model reasoning quality
+- Serena arm is skipped unless a reachable `SERENA_MCP_URL` endpoint is provided
+- Legacy Droid and realworld scripts remain useful for internal validation, but not for public headline claims

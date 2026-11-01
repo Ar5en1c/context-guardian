@@ -1,12 +1,13 @@
 #!/usr/bin/env tsx
 /**
- * Context Guardian: Real-World Droid A/B Benchmark
+ * Context Guardian: Real-World Droid 3-Way Benchmark
  *
  * Uses actual files from the WebLLM/Bonsai-WebGPU R&D repository
  * as test context — real code, real docs, real questions.
  *
  * Baseline: full context dump + questions → model answers
- * MCP mode: context pre-indexed in CG tools → model uses tools to find answers
+ * Context Guardian MCP: context pre-indexed in CG tools → model uses tools to find answers
+ * Serena MCP: same tasks answered via Serena MCP tools
  *
  * The MCP prompt does NOT include pre-built search patterns.
  * The model decides what to search for based on the questions alone.
@@ -17,8 +18,8 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { writeFileSync, readFileSync, unlinkSync, existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { writeFileSync, readFileSync, unlinkSync, existsSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -50,7 +51,7 @@ interface DroidExecResult {
 
 interface RunResult {
   scenario: string;
-  mode: 'baseline' | 'mcp' | 'guided';
+  mode: 'baseline' | 'mcp' | 'serena';
   repeat: number;
   durationMs: number;
   usage: DroidUsage;
@@ -62,7 +63,11 @@ interface RunResult {
 
 // ─── Source files from the WebLLM R&D repo ───
 
-const WEBLLM_ROOT = resolve(import.meta.dirname || '.', '../../qwen2.5-1.5b-turboquant-mlc-experiment');
+// Set CG_REALWORLD_ROOT to a local checkout of the source repo. The default
+// assumes it sits next to this repo.
+const WEBLLM_ROOT = process.env.CG_REALWORLD_ROOT
+  ? resolve(process.env.CG_REALWORLD_ROOT)
+  : resolve(import.meta.dirname || '.', '../../qwen2.5-1.5b-turboquant-mlc-experiment');
 
 function readRepoFile(relPath: string): string {
   const fullPath = resolve(WEBLLM_ROOT, relPath);
@@ -174,6 +179,7 @@ const SCENARIOS: Scenario[] = [
 ];
 
 const MCP_PORT = 9121;
+const SERENA_PORT = 9122;
 
 // ─── Prompt Builders ───
 
@@ -210,55 +216,20 @@ function buildMcpPrompt(task: string, checks: Check[]): string {
   ].join('\n');
 }
 
-function buildGuidedMcpPrompt(task: string, checks: Check[]): string {
-  // Pre-built search plan — simulates a local LLM creating a precise retrieval strategy
-  const plan = checks.map((c, i) => {
-    const term = deriveSearchTerm(c);
-    return `${i + 1}. For "${c.key}": grep for "${term}" (context_lines=2, limit=3)`;
-  }).join('\n');
+function buildSerenaPrompt(task: string, checks: Check[]): string {
   return [
     'You are a senior engineer analyzing a codebase.',
     `TASK: ${task}`,
     '',
-    'The full codebase content has been indexed in Context Guardian.',
+    'You are connected to Serena MCP for this project.',
     'You have these tools available:',
-    '  - context-guardian grep: search for patterns across all indexed content',
-    '  - context-guardian log_search: search logs/errors by query',
-    '  - context-guardian file_read: read a specific indexed file by path',
-    '  - context-guardian summary: get a summary of indexed content by topic',
+    '  - search_for_pattern / find_file / read_file for retrieval',
+    '  - get_symbols_overview / find_symbol / find_referencing_symbols for code navigation',
     '',
-    'A local analysis has already generated a search plan for you. Execute each search, then answer:',
-    '',
-    plan,
+    'Use Serena tools to find evidence before answering. Do NOT guess -- search first, then answer.',
     '',
     answerFormatInstructions(checks),
   ].join('\n');
-}
-
-function deriveSearchTerm(check: Check): string {
-  // Generate a reasonable grep pattern from the question — this is what a local LLM would produce
-  const key = check.key;
-  const terms: Record<string, string> = {
-    fused_matvec_wg: 'FUSED_MATVEC',
-    rmsnorm_wg: 'RMSNORM_SHADER',
-    gpu_attn_max_seq: 'GPU_ATTENTION_MAX_SEQ',
-    fused_norm_rope: 'HEAD_RMSNORM.*superseded|FUSED_NORM_ROPE',
-    block_elements: '128 elements|elements per block',
-    prefill_batching: 'runBatchedPrefill|per token|command buffer',
-    root_cause_count: 'ROOT CAUSE|root cause',
-    rc1_impact: 'ROOT CAUSE #1|Event Listener|20MB',
-    rc1_percent: '40%|40 percent',
-    rc2_name: 'ROOT CAUSE #2|Connection.*Map|tracking.*map',
-    total_leak_rate: '50MB.*hour|Combined estimated leak',
-    express_store: 'MemoryStore|session store',
-    turboquant_status: 'not shippable|TurboQuant.*INT3',
-    recommended_path: 'standard MLC|shipping path|reliable.*path',
-    context_validated: '8k.*validated|8192|custom context',
-    hermes_relationship: 'complement|competing.*complementary',
-    kvquant_bottleneck: 'shader dispatch|dispatch overhead|WebGPU.*bottleneck',
-    browser_runtime: 'WebGPU',
-  };
-  return terms[key] || key.replace(/_/g, ' ');
 }
 
 function answerFormatInstructions(checks: Check[]): string {
@@ -307,12 +278,49 @@ function extractAnswers(output: string): Record<string, string> {
   return {};
 }
 
+function materializeScenarioProject(rawContext: string): string {
+  const projectRoot = mkdtempSync(resolve(tmpdir(), 'cg-rw-serena-'));
+  const fileRegex = /===== FILE: ([^\n]+?) =====\n([\s\S]*?)(?=\n===== FILE: |\s*$)/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = fileRegex.exec(rawContext)) !== null) {
+    const relPath = match[1].trim();
+    const content = match[2];
+    const absPath = resolve(projectRoot, relPath);
+    if (!absPath.startsWith(projectRoot)) continue;
+    mkdirSync(dirname(absPath), { recursive: true });
+    writeFileSync(absPath, content, 'utf8');
+  }
+
+  return projectRoot;
+}
+
 // ─── Droid Infrastructure (reused from run-droid-ab.ts) ───
 
-function startMcpServer(cwd: string, port: number): ChildProcess {
+function startContextGuardianMcpServer(cwd: string, port: number): ChildProcess {
   return spawn('npx', ['tsx', 'src/cli.ts', 'mcp', '--port', String(port)], {
     cwd, stdio: 'ignore', detached: false,
   });
+}
+
+function startSerenaMcpServer(port: number, projectRoot: string): ChildProcess {
+  const uvxPath = resolve(process.env.HOME || '', '.local/bin/uvx');
+  const uvxBin = existsSync(uvxPath) ? uvxPath : 'uvx';
+  return spawn(
+    uvxBin,
+    [
+      '--from', 'git+https://github.com/oraios/serena',
+      'serena',
+      'start-mcp-server',
+      '--transport', 'streamable-http',
+      '--host', '127.0.0.1',
+      '--port', String(port),
+      '--project', projectRoot,
+      '--enable-web-dashboard', 'false',
+      '--open-web-dashboard', 'false',
+    ],
+    { stdio: 'ignore', detached: false },
+  );
 }
 
 async function waitForMcpServer(port: number, timeoutMs: number) {
@@ -321,7 +329,10 @@ async function waitForMcpServer(port: number, timeoutMs: number) {
     try {
       const res = await fetch(`http://localhost:${port}/mcp`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+        },
         body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }),
       });
       if (res.ok) return;
@@ -331,13 +342,18 @@ async function waitForMcpServer(port: number, timeoutMs: number) {
   throw new Error(`MCP server not ready on port ${port}`);
 }
 
-async function ensureMcpConfigured(port: number) {
-  try { await execFileAsync('droid', ['mcp', 'remove', 'context-guardian']); } catch { /**/ }
-  await execFileAsync('droid', ['mcp', 'add', 'context-guardian', `http://localhost:${port}/mcp`, '--type', 'http']);
+async function ensureMcpConfigured(name: string, port: number) {
+  try { await execFileAsync('droid', ['mcp', 'remove', name]); } catch { /**/ }
+  await execFileAsync('droid', ['mcp', 'add', name, `http://localhost:${port}/mcp`, '--type', 'http']);
 }
 
-async function disableMcp() {
-  try { await execFileAsync('droid', ['mcp', 'remove', 'context-guardian']); } catch { /**/ }
+async function disableMcp(name: string) {
+  try { await execFileAsync('droid', ['mcp', 'remove', name]); } catch { /**/ }
+}
+
+async function disableBenchmarkMcpServers() {
+  await disableMcp('context-guardian');
+  await disableMcp('serena');
 }
 
 async function indexContentViaMcp(port: number, content: string, source: string) {
@@ -437,7 +453,7 @@ async function main() {
   const model = args.model || 'claude-opus-4-6';
   const repeats = Math.max(1, Number(args.repeats || 3));
   const scenarioFilter = args.scenarios;
-  const outPath = args.json ? resolve(cwd, args.json) : resolve(cwd, 'benchmark/realworld-results.json');
+  const outPath = args.json ? resolve(cwd, args.json) : resolve(cwd, 'benchmark/realworld-3way-results.json');
 
   let scenariosToRun = SCENARIOS;
   if (scenarioFilter && scenarioFilter !== 'all') {
@@ -451,13 +467,13 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(`\n=== Context Guardian Real-World A/B Benchmark ===`);
+  console.log(`\n=== Context Guardian Real-World 3-Way Benchmark ===`);
   console.log(`Model: ${model} | Repeats: ${repeats} | Scenarios: ${scenariosToRun.length}`);
   console.log(`WebLLM repo: ${WEBLLM_ROOT}\n`);
 
   const results: RunResult[] = [];
 
-  await disableMcp();
+  await disableBenchmarkMcpServers();
   const baselineToolIds = await listToolIds(model);
 
   for (const scenario of scenariosToRun) {
@@ -470,7 +486,7 @@ async function main() {
       process.stdout.write(`  repeat ${r}/${repeats}: `);
 
       // ── Baseline ──
-      await disableMcp();
+      await disableBenchmarkMcpServers();
       const baselinePrompt = buildBaselinePrompt(scenario.task, rawContext, scenario.checks);
       process.stdout.write('baseline...');
       const baseline = await runDroidExec({ cwd, model, prompt: baselinePrompt, disabledTools: baselineToolIds });
@@ -481,45 +497,56 @@ async function main() {
         answered: baselineScored.answered, promptTokens: countTokens(baselinePrompt),
       });
       process.stdout.write(`${baselineScored.correct}/${scenario.checks.length} `);
+      let mcpScored: ReturnType<typeof scoreAnswerJson> | null = null;
 
-      // ── MCP ──
-      const mcpProcess = startMcpServer(cwd, MCP_PORT);
+      // ── Context Guardian MCP ──
+      const mcpProcess = startContextGuardianMcpServer(cwd, MCP_PORT);
       try {
         await waitForMcpServer(MCP_PORT, 60_000);
-        await ensureMcpConfigured(MCP_PORT);
+        await ensureMcpConfigured('context-guardian', MCP_PORT);
 
         const sourceName = `webllm-${scenario.id}-${Date.now()}`;
         await indexContentViaMcp(MCP_PORT, rawContext, sourceName);
 
-        // ── MCP (unguided — model decides what to search) ──
+        // ── Context Guardian (unguided — model decides what to search) ──
         const mcpPrompt = buildMcpPrompt(scenario.task, scenario.checks);
         process.stdout.write('mcp...');
         const mcp = await runDroidExec({ cwd, model, prompt: mcpPrompt });
-        const mcpScored = scoreAnswerJson(mcp.result, scenario.checks);
+        mcpScored = scoreAnswerJson(mcp.result, scenario.checks);
         results.push({
           scenario: scenario.id, mode: 'mcp', repeat: r, durationMs: mcp.duration_ms,
           usage: mcp.usage, score: mcpScored.correct, total: scenario.checks.length,
           answered: mcpScored.answered, promptTokens: countTokens(mcpPrompt),
         });
         process.stdout.write(`${mcpScored.correct}/${scenario.checks.length} `);
+      } finally {
+        try { mcpProcess.kill('SIGTERM'); } catch { /**/ }
+        await sleep(300);
+        await disableMcp('context-guardian');
+      }
 
-        // ── Guided MCP (pre-built search plan — simulates local LLM assistance) ──
-        const guidedPrompt = buildGuidedMcpPrompt(scenario.task, scenario.checks);
-        process.stdout.write('guided...');
-        const guided = await runDroidExec({ cwd, model, prompt: guidedPrompt });
-        const guidedScored = scoreAnswerJson(guided.result, scenario.checks);
+      // ── Serena MCP ──
+      const serenaProjectRoot = materializeScenarioProject(rawContext);
+      const serenaProcess = startSerenaMcpServer(SERENA_PORT, serenaProjectRoot);
+      try {
+        await waitForMcpServer(SERENA_PORT, 60_000);
+        await ensureMcpConfigured('serena', SERENA_PORT);
+
+        const serenaPrompt = buildSerenaPrompt(scenario.task, scenario.checks);
+        process.stdout.write('serena...');
+        const serena = await runDroidExec({ cwd, model, prompt: serenaPrompt });
+        const serenaScored = scoreAnswerJson(serena.result, scenario.checks);
         results.push({
-          scenario: scenario.id, mode: 'guided', repeat: r, durationMs: guided.duration_ms,
-          usage: guided.usage, score: guidedScored.correct, total: scenario.checks.length,
-          answered: guidedScored.answered, promptTokens: countTokens(guidedPrompt),
+          scenario: scenario.id, mode: 'serena', repeat: r, durationMs: serena.duration_ms,
+          usage: serena.usage, score: serenaScored.correct, total: scenario.checks.length,
+          answered: serenaScored.answered, promptTokens: countTokens(serenaPrompt),
         });
-        console.log(`${guidedScored.correct}/${scenario.checks.length}`);
+        console.log(`${serenaScored.correct}/${scenario.checks.length}`);
 
-        // Print details if any scores differ
         const allScored = [
           { label: 'baseline', scored: baselineScored },
-          { label: 'mcp', scored: mcpScored },
-          { label: 'guided', scored: guidedScored },
+          ...(mcpScored ? [{ label: 'mcp', scored: mcpScored }] : []),
+          { label: 'serena', scored: serenaScored },
         ];
         for (const check of scenario.checks) {
           const vals = allScored.map((s) => s.scored.details[check.key]?.correct);
@@ -529,9 +556,10 @@ async function main() {
           }
         }
       } finally {
-        try { mcpProcess.kill('SIGTERM'); } catch { /**/ }
+        try { serenaProcess.kill('SIGTERM'); } catch { /**/ }
         await sleep(300);
-        await disableMcp();
+        await disableMcp('serena');
+        rmSync(serenaProjectRoot, { recursive: true, force: true });
       }
     }
   }
@@ -546,8 +574,8 @@ async function main() {
 
   console.log('\n\n========== RESULTS ==========\n');
 
-  const modes: Array<'baseline' | 'mcp' | 'guided'> = ['baseline', 'mcp', 'guided'];
-  const totalCosts: Record<string, number> = { baseline: 0, mcp: 0, guided: 0 };
+  const modes: Array<'baseline' | 'mcp' | 'serena'> = ['baseline', 'mcp', 'serena'];
+  const totalCosts: Record<string, number> = { baseline: 0, mcp: 0, serena: 0 };
 
   for (const scenario of scenariosToRun) {
     console.log(`--- ${scenario.title} ---`);
@@ -570,7 +598,7 @@ async function main() {
     const bProc = (grouped[`${scenario.id}-baseline`] || []).map((r) => r.usage.input_tokens + r.usage.cache_creation_input_tokens + r.usage.cache_read_input_tokens);
     const bProcMean = bProc.length > 0 ? bProc.reduce((a, b) => a + b, 0) / bProc.length : 1;
     const bCostMean = (grouped[`${scenario.id}-baseline`] || []).reduce((s, r) => s + computeCost(r.usage), 0) / Math.max(1, bProc.length);
-    for (const mode of ['mcp', 'guided'] as const) {
+    for (const mode of ['mcp', 'serena'] as const) {
       const runs = grouped[`${scenario.id}-${mode}`] || [];
       if (runs.length === 0) continue;
       const mProcMean = runs.reduce((s, r) => s + r.usage.input_tokens + r.usage.cache_creation_input_tokens + r.usage.cache_read_input_tokens, 0) / runs.length;
@@ -594,7 +622,7 @@ async function main() {
     console.log(`  ${label} acc ${(accCI.mean * 100).toFixed(1)}% [${(accCI.ci95Low * 100).toFixed(1)}%, ${(accCI.ci95High * 100).toFixed(1)}%], total processed=${totalProcessed.toLocaleString()}, total cost=$${totalCosts[mode].toFixed(4)}`);
   }
   const bTotal = results.filter((r) => r.mode === 'baseline').reduce((s, r) => s + r.usage.input_tokens + r.usage.cache_creation_input_tokens + r.usage.cache_read_input_tokens, 0);
-  for (const mode of ['mcp', 'guided'] as const) {
+  for (const mode of ['mcp', 'serena'] as const) {
     const mTotal = results.filter((r) => r.mode === mode).reduce((s, r) => s + r.usage.input_tokens + r.usage.cache_creation_input_tokens + r.usage.cache_read_input_tokens, 0);
     console.log(`  ${mode} vs baseline: processed ${((1 - mTotal / Math.max(1, bTotal)) * 100).toFixed(1)}% reduction, cost ${((1 - totalCosts[mode] / Math.max(0.0001, totalCosts.baseline)) * 100).toFixed(1)}% reduction`)
   }
@@ -608,7 +636,7 @@ async function main() {
       cost: totalCosts[mode] || 0,
     };
   };
-  const report = { generatedAt: new Date().toISOString(), model, repeats, scenarios: scenariosToRun.map((s) => s.id), contextSource: 'WebLLM/Bonsai-WebGPU R&D repo (real files)', modes: ['baseline', 'mcp', 'guided'], results, aggregate: { baseline: aggByMode('baseline'), mcp: aggByMode('mcp'), guided: aggByMode('guided') } };
+  const report = { generatedAt: new Date().toISOString(), model, repeats, scenarios: scenariosToRun.map((s) => s.id), contextSource: 'WebLLM/Bonsai-WebGPU R&D repo (real files)', modes: ['baseline', 'mcp', 'serena'], results, aggregate: { baseline: aggByMode('baseline'), mcp: aggByMode('mcp'), serena: aggByMode('serena') } };
   writeFileSync(outPath, JSON.stringify(report, null, 2));
   console.log(`\nJSON report: ${outPath}`);
 }

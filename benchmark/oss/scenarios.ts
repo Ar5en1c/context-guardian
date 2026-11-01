@@ -296,15 +296,15 @@ export function reviewSummary(): string {
       ];
       const context = scatterFacts(noise, facts);
       return {
-        task: 'Investigate this auth timeout incident. What are the max_retries, jwks_cache_ttl_ms, failure_threshold, root cause, retry_backoff_ms, and incident ticket?',
+        task: 'Investigate this auth timeout incident. Determine how many retries are configured, how long the key cache lasts, when the breaker trips, what DNS issue is happening, what retry backoff is configured, and which incident ticket owns the outage.',
         rawContext: context,
         groundTruth: [
-          { key: 'max_retries', question: 'What is max_retries?', answer: '5', extractRegex: /\b5\b/ },
-          { key: 'jwks_cache_ttl', question: 'What is jwks_cache_ttl_ms?', answer: '3600000', extractRegex: /3600000/ },
-          { key: 'failure_threshold', question: 'What is failure_threshold?', answer: '12', extractRegex: /\b12\b/ },
-          { key: 'root_cause', question: 'What caused the auth failure?', answer: 'DNS resolution timed out', extractRegex: /DNS.*time|timeout.*DNS|resolution.*fail/i },
-          { key: 'retry_backoff', question: 'What is retry_backoff_ms?', answer: '250', extractRegex: /\b250\b/ },
-          { key: 'incident_ticket', question: 'What is the incident ticket?', answer: 'INC-7742', extractRegex: /INC-7742/i },
+          { key: 'max_retries', question: 'How many JWKS refresh attempts are configured before the request gives up?', answer: '5', extractRegex: /\b5\b/ },
+          { key: 'jwks_cache_ttl', question: 'How long are JWKS keys cached locally before refresh?', answer: '3600000', extractRegex: /3600000/ },
+          { key: 'failure_threshold', question: 'After how many consecutive failures does the breaker trip?', answer: '12', extractRegex: /\b12\b/ },
+          { key: 'root_cause', question: 'What DNS problem is actually causing the auth failures?', answer: 'DNS resolution timed out', extractRegex: /DNS.*time|timeout.*DNS|resolution.*fail/i },
+          { key: 'retry_backoff', question: 'What backoff delay is configured between retries?', answer: '250', extractRegex: /\b250\b/ },
+          { key: 'incident_ticket', question: 'Which incident ticket tracks this outage?', answer: 'INC-7742', extractRegex: /INC-7742/i },
         ],
       };
     },
@@ -324,15 +324,15 @@ export function reviewSummary(): string {
       ];
       const context = scatterFacts(noise, facts);
       return {
-        task: 'Investigate this memory leak. What are the active listeners count, unfreed MB, cleanup status, pending timeouts, patch SHA, and history cap?',
+        task: 'Investigate this memory leak. Find the active listener count, retained unfreed memory, cleanup status, pending timeout count, recommended patch SHA, and the suggested history cap.',
         rawContext: context,
         groundTruth: [
-          { key: 'listeners', question: 'Active listener count?', answer: '847', extractRegex: /847/ },
-          { key: 'unfreed', question: 'Unfreed MB?', answer: '312', extractRegex: /312/ },
-          { key: 'cleanup', question: 'Cleanup handler status?', answer: 'MISSING', extractRegex: /MISSING|missing|absent/i },
-          { key: 'timeouts', question: 'Pending timeouts?', answer: '1203', extractRegex: /1[,.]?203/ },
-          { key: 'patch_sha', question: 'Patch SHA?', answer: 'a3f9c21', extractRegex: /a3f9c21/i },
-          { key: 'history_cap', question: 'History cap?', answer: '500', extractRegex: /\b500\b/ },
+          { key: 'listeners', question: 'How many listeners are still active in the leaking process?', answer: '847', extractRegex: /847/ },
+          { key: 'unfreed', question: 'How much memory is still unfreed?', answer: '312', extractRegex: /312/ },
+          { key: 'cleanup', question: 'Is the cleanup handler present or missing?', answer: 'MISSING', extractRegex: /MISSING|missing|absent/i },
+          { key: 'timeouts', question: 'How many timeout callbacks are still pending?', answer: '1203', extractRegex: /1[,.]?203/ },
+          { key: 'patch_sha', question: 'Which patch SHA is recommended to fix it?', answer: 'a3f9c21', extractRegex: /a3f9c21/i },
+          { key: 'history_cap', question: 'What event history cap is being recommended?', answer: '500', extractRegex: /\b500\b/ },
         ],
       };
     },
@@ -357,15 +357,15 @@ export function reviewSummary(): string {
       ];
       const context = scatterFacts(noise, facts);
       return {
-        task: 'Investigate this auth timeout incident from the service logs and configs. What are the max_retries, jwks_cache_ttl_ms, failure_threshold, root DNS error, retry_backoff_ms, and incident ticket?',
+        task: 'Investigate this auth timeout incident from the service logs and configs. Determine how many retries are configured, how long the key cache lasts, when the breaker trips, what DNS error is happening, what retry backoff is configured, and which incident ticket is attached to the outage.',
         rawContext: context,
         groundTruth: [
-          { key: 'max_retries', question: 'What is max_retries?', answer: '5', extractRegex: /\b5\b/ },
-          { key: 'jwks_cache_ttl', question: 'What is jwks_cache_ttl_ms?', answer: '3600000', extractRegex: /3600000/ },
-          { key: 'failure_threshold', question: 'What is failure_threshold?', answer: '12', extractRegex: /\b12\b/ },
-          { key: 'root_cause', question: 'Root DNS error?', answer: 'DNS resolution timed out', extractRegex: /DNS.*time|timeout.*DNS/i },
-          { key: 'retry_backoff', question: 'retry_backoff_ms?', answer: '250', extractRegex: /\b250\b/ },
-          { key: 'incident_ticket', question: 'Incident ticket?', answer: 'INC-7742', extractRegex: /INC-7742/i },
+          { key: 'max_retries', question: 'How many JWKS refresh attempts are configured before the request gives up?', answer: '5', extractRegex: /\b5\b/ },
+          { key: 'jwks_cache_ttl', question: 'How long are JWKS keys cached locally before refresh?', answer: '3600000', extractRegex: /3600000/ },
+          { key: 'failure_threshold', question: 'After how many consecutive failures does the breaker trip?', answer: '12', extractRegex: /\b12\b/ },
+          { key: 'root_cause', question: 'What DNS problem is actually causing the auth failures?', answer: 'DNS resolution timed out', extractRegex: /DNS.*time|timeout.*DNS/i },
+          { key: 'retry_backoff', question: 'What backoff delay is configured between retries?', answer: '250', extractRegex: /\b250\b/ },
+          { key: 'incident_ticket', question: 'Which incident ticket tracks this outage?', answer: 'INC-7742', extractRegex: /INC-7742/i },
         ],
       };
     },
@@ -386,15 +386,15 @@ export function reviewSummary(): string {
       ];
       const context = scatterFacts(noise, facts);
       return {
-        task: 'Extract the API v3 migration plan details: default_limit, rate_limit, soft_delete_field, error response keys, migration deadline, and rollout strategy.',
+        task: 'Extract the API v3 migration plan details: the default page size, required rate limit, soft-delete field, required error response fields, migration deadline, and rollout strategy.',
         rawContext: context,
         groundTruth: [
-          { key: 'default_limit', question: 'default_limit?', answer: '50', extractRegex: /\b50\b/ },
-          { key: 'rate_limit', question: 'rate_limit_per_minute?', answer: '1200', extractRegex: /1200/ },
-          { key: 'soft_delete', question: 'soft_delete_field?', answer: 'archived_at', extractRegex: /archived_at/i },
-          { key: 'error_keys', question: 'error response keys?', answer: 'code, message, request_id', extractRegex: /request_id/i },
-          { key: 'deadline', question: 'migration deadline?', answer: '2026-06-30', extractRegex: /2026-06-30/ },
-          { key: 'rollout', question: 'rollout strategy?', answer: 'canary-10-percent-then-full', extractRegex: /canary/i },
+          { key: 'default_limit', question: 'What default page size should the new API use?', answer: '50', extractRegex: /\b50\b/ },
+          { key: 'rate_limit', question: 'What per-minute rate limit does the migration require?', answer: '1200', extractRegex: /1200/ },
+          { key: 'soft_delete', question: 'Which field marks a record as softly deleted?', answer: 'archived_at', extractRegex: /archived_at/i },
+          { key: 'error_keys', question: 'Which fields must every error response include?', answer: 'code, message, request_id', extractRegex: /request_id/i },
+          { key: 'deadline', question: 'By what date does the migration need to be finished?', answer: '2026-06-30', extractRegex: /2026-06-30/ },
+          { key: 'rollout', question: 'How is the rollout supposed to proceed?', answer: 'canary-10-percent-then-full', extractRegex: /canary/i },
         ],
       };
     },
@@ -418,9 +418,9 @@ export function reviewSummary(): string {
         task: 'From the performance data, what is the p95 latency, which endpoint is slowest, and what is the cache hit rate?',
         rawContext: context,
         groundTruth: [
-          { key: 'p95', question: 'What is p95 latency?', answer: '342ms', extractRegex: /342/ },
-          { key: 'slowest', question: 'Which endpoint is slowest?', answer: '/api/v2/search', extractRegex: /\/api\/v2\/search|search/i },
-          { key: 'cache_hit', question: 'Cache hit rate?', answer: '0.847', extractRegex: /0?\.?847|84\.7/ },
+          { key: 'p95', question: 'What latency does the report give at the p95 percentile?', answer: '342ms', extractRegex: /342/ },
+          { key: 'slowest', question: 'Which endpoint is identified as the slowest path?', answer: '/api/v2/search', extractRegex: /\/api\/v2\/search|search/i },
+          { key: 'cache_hit', question: 'What cache hit rate is the system running at?', answer: '0.847', extractRegex: /0?\.?847|84\.7/ },
         ],
       };
     },
@@ -447,11 +447,11 @@ export function reviewSummary(): string {
         task: 'Explain the authentication architecture and identify the three main entry points.',
         rawContext: context,
         groundTruth: [
-          { key: 'entry1', question: 'What is entry point 1?', answer: 'JWT/auth middleware', extractRegex: /JWT|authMiddleware|middleware/i },
-          { key: 'entry2', question: 'What is entry point 2?', answer: 'OAuth callback', extractRegex: /OAuth|callback|SSO/i },
-          { key: 'entry3', question: 'What is entry point 3?', answer: 'API key validation', extractRegex: /API\s*key|validateApiKey|programmatic/i },
-          { key: 'convergence', question: 'How do they converge?', answer: 'req.user / User model', extractRegex: /req\.user|User\s*model|converge/i },
-          { key: 'config_location', question: 'Where is auth config?', answer: '/config/auth.yaml', extractRegex: /config\/auth\.yaml|auth\.yaml/i },
+          { key: 'entry1', question: 'Which path handles normal browser authentication requests?', answer: 'JWT/auth middleware', extractRegex: /JWT|authMiddleware|middleware/i },
+          { key: 'entry2', question: 'Which path handles SSO login completion?', answer: 'OAuth callback', extractRegex: /OAuth|callback|SSO/i },
+          { key: 'entry3', question: 'Which path handles programmatic access?', answer: 'API key validation', extractRegex: /API\s*key|validateApiKey|programmatic/i },
+          { key: 'convergence', question: 'What common identity object do all auth paths populate?', answer: 'req.user / User model', extractRegex: /req\.user|User\s*model|converge/i },
+          { key: 'config_location', question: 'Where does the authentication configuration live?', answer: '/config/auth.yaml', extractRegex: /config\/auth\.yaml|auth\.yaml/i },
         ],
       };
     },
@@ -475,12 +475,12 @@ export function reviewSummary(): string {
         task: 'Find the 3 failing tests in this CI build output and identify each root cause.',
         rawContext: context,
         groundTruth: [
-          { key: 'fail1_name', question: 'Name of failing test 1?', answer: 'token.test.ts - should reject expired tokens', extractRegex: /token\.test|expired.*token|reject.*expired/i },
-          { key: 'fail1_cause', question: 'Root cause of test 1?', answer: 'function did not throw TokenExpiredError', extractRegex: /did\s*not\s*throw|TokenExpiredError/i },
-          { key: 'fail2_name', question: 'Name of failing test 2?', answer: 'orders.test.ts - should validate required fields', extractRegex: /orders\.test|validate.*required|required.*field/i },
-          { key: 'fail2_cause', question: 'Root cause of test 2?', answer: 'expected 400 got 422 (wrong status code)', extractRegex: /400.*422|422.*400|status.*code|wrong.*status/i },
-          { key: 'fail3_name', question: 'Name of failing test 3?', answer: 'queue.test.ts - should retry failed jobs', extractRegex: /queue\.test|retry.*failed|failed.*jobs/i },
-          { key: 'fail3_cause', question: 'Root cause of test 3?', answer: 'async timeout (callback not invoked within 5000ms)', extractRegex: /timeout|5000|async.*callback|not.*invoked/i },
+          { key: 'fail1_name', question: 'Which test is failing because expired tokens are not rejected?', answer: 'token.test.ts - should reject expired tokens', extractRegex: /token\.test|expired.*token|reject.*expired/i },
+          { key: 'fail1_cause', question: 'Why is the expired-token test failing?', answer: 'function did not throw TokenExpiredError', extractRegex: /did\s*not\s*throw|TokenExpiredError/i },
+          { key: 'fail2_name', question: 'Which API validation test is failing in the order flow?', answer: 'orders.test.ts - should validate required fields', extractRegex: /orders\.test|validate.*required|required.*field/i },
+          { key: 'fail2_cause', question: 'Why is the orders validation test failing?', answer: 'expected 400 got 422 (wrong status code)', extractRegex: /400.*422|422.*400|status.*code|wrong.*status/i },
+          { key: 'fail3_name', question: 'Which queue-processing test is timing out?', answer: 'queue.test.ts - should retry failed jobs', extractRegex: /queue\.test|retry.*failed|failed.*jobs/i },
+          { key: 'fail3_cause', question: 'Why is the queue-processing test timing out?', answer: 'async timeout (callback not invoked within 5000ms)', extractRegex: /timeout|5000|async.*callback|not.*invoked/i },
         ],
       };
     },
@@ -504,12 +504,12 @@ export function reviewSummary(): string {
         task: 'Investigate this memory leak from the heap analysis and monitoring data. What are the active listeners, unfreed MB, cleanup status, pending timers, patch SHA, and recommended history cap?',
         rawContext: context,
         groundTruth: [
-          { key: 'listeners', question: 'Active event listeners?', answer: '847', extractRegex: /847/ },
-          { key: 'unfreed', question: 'Unfreed buffers MB?', answer: '312', extractRegex: /312/ },
-          { key: 'cleanup', question: 'Cleanup handler status?', answer: 'NOT_REGISTERED', extractRegex: /NOT_REGISTERED|not.*register|missing/i },
-          { key: 'timers', question: 'Pending timers?', answer: '1203', extractRegex: /1[,.]?203/ },
-          { key: 'patch', question: 'Patch SHA?', answer: 'a3f9c21', extractRegex: /a3f9c21/i },
-          { key: 'history_cap', question: 'Recommended history cap?', answer: '500', extractRegex: /\b500\b/ },
+          { key: 'listeners', question: 'How many event listeners are still active in the leaking process?', answer: '847', extractRegex: /847/ },
+          { key: 'unfreed', question: 'How much buffer memory is still unfreed?', answer: '312', extractRegex: /312/ },
+          { key: 'cleanup', question: 'Was the cleanup handler registered or missing?', answer: 'NOT_REGISTERED', extractRegex: /NOT_REGISTERED|not.*register|missing/i },
+          { key: 'timers', question: 'How many timers are still pending when the watchdog fires?', answer: '1203', extractRegex: /1[,.]?203/ },
+          { key: 'patch', question: 'Which patch SHA is recommended to address the leak?', answer: 'a3f9c21', extractRegex: /a3f9c21/i },
+          { key: 'history_cap', question: 'What event history cap is recommended?', answer: '500', extractRegex: /\b500\b/ },
         ],
       };
     },

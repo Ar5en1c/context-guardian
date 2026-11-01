@@ -1,3 +1,11 @@
+/**
+ * Internal benchmark only.
+ *
+ * This script is intentionally kept for internal Factory Droid experiments.
+ * It is not suitable for public headline claims because it injects a fixed grep
+ * plan into the MCP arm and depends on proprietary tooling.
+ */
+
 import { randomUUID } from 'node:crypto';
 import { writeFileSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -104,6 +112,9 @@ compatibility_window_days: 14`,
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  if (args['internal-acknowledge-bias'] !== 'true') {
+    throw new Error('run-droid-ab.ts is internal-only. Use "npm run bench:droid:internal" or pass --internal-acknowledge-bias true explicitly.');
+  }
   const cwd = resolve(process.cwd());
   const model = args.model || 'claude-opus-4-6';
   const auto = args.auto || 'high';

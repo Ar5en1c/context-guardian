@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-04-08T07:07:18.725Z",
+  "generatedAt": "2026-04-16T07:28:24.261Z",
   "model": "claude-opus-4-6",
   "repeats": 3,
   "scenarios": [
@@ -8,48 +8,69 @@
     "project-architecture"
   ],
   "contextSource": "WebLLM/Bonsai-WebGPU R&D repo (real files)",
+  "modes": [
+    "baseline",
+    "mcp",
+    "guided"
+  ],
   "results": [
     {
       "scenario": "gpu-kernel-arch",
       "mode": "baseline",
       "repeat": 1,
-      "durationMs": 5404,
-      "usage": {
-        "input_tokens": 3,
-        "output_tokens": 91,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 104366
-      },
-      "score": 6,
-      "total": 6,
-      "answered": 6,
-      "promptTokens": 82291
-    },
-    {
-      "scenario": "gpu-kernel-arch",
-      "mode": "mcp",
-      "repeat": 1,
-      "durationMs": 25893,
-      "usage": {
-        "input_tokens": 6,
-        "output_tokens": 1018,
-        "cache_read_input_tokens": 63479,
-        "cache_creation_input_tokens": 26733
-      },
-      "score": 6,
-      "total": 6,
-      "answered": 6,
-      "promptTokens": 322
-    },
-    {
-      "scenario": "gpu-kernel-arch",
-      "mode": "baseline",
-      "repeat": 2,
-      "durationMs": 3929,
+      "durationMs": 5753,
       "usage": {
         "input_tokens": 3,
         "output_tokens": 92,
-        "cache_read_input_tokens": 104366,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 104363
+      },
+      "score": 6,
+      "total": 6,
+      "answered": 6,
+      "promptTokens": 82291
+    },
+    {
+      "scenario": "gpu-kernel-arch",
+      "mode": "mcp",
+      "repeat": 1,
+      "durationMs": 28666,
+      "usage": {
+        "input_tokens": 8,
+        "output_tokens": 1183,
+        "cache_read_input_tokens": 146880,
+        "cache_creation_input_tokens": 38545
+      },
+      "score": 6,
+      "total": 6,
+      "answered": 6,
+      "promptTokens": 322
+    },
+    {
+      "scenario": "gpu-kernel-arch",
+      "mode": "guided",
+      "repeat": 1,
+      "durationMs": 30125,
+      "usage": {
+        "input_tokens": 8,
+        "output_tokens": 1326,
+        "cache_read_input_tokens": 121390,
+        "cache_creation_input_tokens": 9606
+      },
+      "score": 5,
+      "total": 6,
+      "answered": 6,
+      "promptTokens": 506
+    },
+    {
+      "scenario": "gpu-kernel-arch",
+      "mode": "baseline",
+      "repeat": 2,
+      "durationMs": 4233,
+      "usage": {
+        "input_tokens": 3,
+        "output_tokens": 92,
+        "cache_read_input_tokens": 104363,
         "cache_creation_input_tokens": 0
       },
       "score": 6,
@@ -61,12 +82,12 @@
       "scenario": "gpu-kernel-arch",
       "mode": "mcp",
       "repeat": 2,
-      "durationMs": 23987,
+      "durationMs": 23416,
       "usage": {
         "input_tokens": 6,
-        "output_tokens": 899,
-        "cache_read_input_tokens": 82359,
-        "cache_creation_input_tokens": 10761
+        "output_tokens": 1070,
+        "cache_read_input_tokens": 90718,
+        "cache_creation_input_tokens": 15778
       },
       "score": 6,
       "total": 6,
@@ -75,13 +96,29 @@
     },
     {
       "scenario": "gpu-kernel-arch",
+      "mode": "guided",
+      "repeat": 2,
+      "durationMs": 25968,
+      "usage": {
+        "input_tokens": 8,
+        "output_tokens": 1309,
+        "cache_read_input_tokens": 126170,
+        "cache_creation_input_tokens": 4678
+      },
+      "score": 5,
+      "total": 6,
+      "answered": 6,
+      "promptTokens": 506
+    },
+    {
+      "scenario": "gpu-kernel-arch",
       "mode": "baseline",
       "repeat": 3,
-      "durationMs": 4104,
+      "durationMs": 5939,
       "usage": {
         "input_tokens": 3,
-        "output_tokens": 91,
-        "cache_read_input_tokens": 104366,
+        "output_tokens": 92,
+        "cache_read_input_tokens": 104363,
         "cache_creation_input_tokens": 0
       },
       "score": 6,
@@ -93,12 +130,12 @@
       "scenario": "gpu-kernel-arch",
       "mode": "mcp",
       "repeat": 3,
-      "durationMs": 22672,
+      "durationMs": 21796,
       "usage": {
         "input_tokens": 6,
-        "output_tokens": 828,
-        "cache_read_input_tokens": 81821,
-        "cache_creation_input_tokens": 10807
+        "output_tokens": 941,
+        "cache_read_input_tokens": 94061,
+        "cache_creation_input_tokens": 18871
       },
       "score": 6,
       "total": 6,
@@ -106,15 +143,31 @@
       "promptTokens": 322
     },
     {
+      "scenario": "gpu-kernel-arch",
+      "mode": "guided",
+      "repeat": 3,
+      "durationMs": 22536,
+      "usage": {
+        "input_tokens": 6,
+        "output_tokens": 1082,
+        "cache_read_input_tokens": 78516,
+        "cache_creation_input_tokens": 2979
+      },
+      "score": 5,
+      "total": 6,
+      "answered": 6,
+      "promptTokens": 506
+    },
+    {
       "scenario": "websocket-memleak",
       "mode": "baseline",
       "repeat": 1,
-      "durationMs": 5396,
+      "durationMs": 5359,
       "usage": {
         "input_tokens": 3,
         "output_tokens": 72,
         "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 96444
+        "cache_creation_input_tokens": 96441
       },
       "score": 6,
       "total": 6,
@@ -125,12 +178,12 @@
       "scenario": "websocket-memleak",
       "mode": "mcp",
       "repeat": 1,
-      "durationMs": 9055,
+      "durationMs": 11381,
       "usage": {
-        "input_tokens": 4,
-        "output_tokens": 244,
-        "cache_read_input_tokens": 32575,
-        "cache_creation_input_tokens": 3405
+        "input_tokens": 5,
+        "output_tokens": 290,
+        "cache_read_input_tokens": 50478,
+        "cache_creation_input_tokens": 6618
       },
       "score": 6,
       "total": 6,
@@ -139,13 +192,29 @@
     },
     {
       "scenario": "websocket-memleak",
+      "mode": "guided",
+      "repeat": 1,
+      "durationMs": 14001,
+      "usage": {
+        "input_tokens": 5,
+        "output_tokens": 738,
+        "cache_read_input_tokens": 53232,
+        "cache_creation_input_tokens": 3721
+      },
+      "score": 6,
+      "total": 6,
+      "answered": 6,
+      "promptTokens": 475
+    },
+    {
+      "scenario": "websocket-memleak",
       "mode": "baseline",
       "repeat": 2,
-      "durationMs": 4443,
+      "durationMs": 3683,
       "usage": {
         "input_tokens": 3,
         "output_tokens": 72,
-        "cache_read_input_tokens": 96444,
+        "cache_read_input_tokens": 96441,
         "cache_creation_input_tokens": 0
       },
       "score": 6,
@@ -157,12 +226,12 @@
       "scenario": "websocket-memleak",
       "mode": "mcp",
       "repeat": 2,
-      "durationMs": 71914,
+      "durationMs": 10942,
       "usage": {
         "input_tokens": 5,
         "output_tokens": 286,
-        "cache_read_input_tokens": 50993,
-        "cache_creation_input_tokens": 1805
+        "cache_read_input_tokens": 50748,
+        "cache_creation_input_tokens": 5531
       },
       "score": 6,
       "total": 6,
@@ -171,14 +240,30 @@
     },
     {
       "scenario": "websocket-memleak",
+      "mode": "guided",
+      "repeat": 2,
+      "durationMs": 13670,
+      "usage": {
+        "input_tokens": 5,
+        "output_tokens": 738,
+        "cache_read_input_tokens": 56953,
+        "cache_creation_input_tokens": 0
+      },
+      "score": 6,
+      "total": 6,
+      "answered": 6,
+      "promptTokens": 475
+    },
+    {
+      "scenario": "websocket-memleak",
       "mode": "baseline",
       "repeat": 3,
-      "durationMs": 5557,
+      "durationMs": 4086,
       "usage": {
         "input_tokens": 3,
         "output_tokens": 72,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 96444
+        "cache_read_input_tokens": 96441,
+        "cache_creation_input_tokens": 0
       },
       "score": 6,
       "total": 6,
@@ -189,12 +274,12 @@
       "scenario": "websocket-memleak",
       "mode": "mcp",
       "repeat": 3,
-      "durationMs": 11126,
+      "durationMs": 11178,
       "usage": {
         "input_tokens": 5,
-        "output_tokens": 255,
-        "cache_read_input_tokens": 49244,
-        "cache_creation_input_tokens": 3099
+        "output_tokens": 290,
+        "cache_read_input_tokens": 53505,
+        "cache_creation_input_tokens": 4009
       },
       "score": 6,
       "total": 6,
@@ -202,31 +287,47 @@
       "promptTokens": 294
     },
     {
-      "scenario": "project-architecture",
-      "mode": "baseline",
-      "repeat": 1,
-      "durationMs": 9489,
-      "usage": {
-        "input_tokens": 3,
-        "output_tokens": 116,
-        "cache_read_input_tokens": 0,
-        "cache_creation_input_tokens": 123622
-      },
-      "score": 6,
-      "total": 6,
-      "answered": 6,
-      "promptTokens": 98601
-    },
-    {
-      "scenario": "project-architecture",
-      "mode": "mcp",
-      "repeat": 1,
-      "durationMs": 23425,
+      "scenario": "websocket-memleak",
+      "mode": "guided",
+      "repeat": 3,
+      "durationMs": 14944,
       "usage": {
         "input_tokens": 5,
-        "output_tokens": 694,
-        "cache_read_input_tokens": 55532,
-        "cache_creation_input_tokens": 9111
+        "output_tokens": 738,
+        "cache_read_input_tokens": 56953,
+        "cache_creation_input_tokens": 0
+      },
+      "score": 6,
+      "total": 6,
+      "answered": 6,
+      "promptTokens": 475
+    },
+    {
+      "scenario": "project-architecture",
+      "mode": "baseline",
+      "repeat": 1,
+      "durationMs": 12141,
+      "usage": {
+        "input_tokens": 3,
+        "output_tokens": 144,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 123619
+      },
+      "score": 6,
+      "total": 6,
+      "answered": 6,
+      "promptTokens": 98601
+    },
+    {
+      "scenario": "project-architecture",
+      "mode": "mcp",
+      "repeat": 1,
+      "durationMs": 20157,
+      "usage": {
+        "input_tokens": 6,
+        "output_tokens": 864,
+        "cache_read_input_tokens": 69907,
+        "cache_creation_input_tokens": 13407
       },
       "score": 6,
       "total": 6,
@@ -235,13 +336,29 @@
     },
     {
       "scenario": "project-architecture",
+      "mode": "guided",
+      "repeat": 1,
+      "durationMs": 13711,
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 783,
+        "cache_read_input_tokens": 33635,
+        "cache_creation_input_tokens": 3595
+      },
+      "score": 6,
+      "total": 6,
+      "answered": 6,
+      "promptTokens": 478
+    },
+    {
+      "scenario": "project-architecture",
       "mode": "baseline",
       "repeat": 2,
-      "durationMs": 6415,
+      "durationMs": 6719,
       "usage": {
         "input_tokens": 3,
-        "output_tokens": 134,
-        "cache_read_input_tokens": 123622,
+        "output_tokens": 142,
+        "cache_read_input_tokens": 123619,
         "cache_creation_input_tokens": 0
       },
       "score": 6,
@@ -253,12 +370,12 @@
       "scenario": "project-architecture",
       "mode": "mcp",
       "repeat": 2,
-      "durationMs": 17584,
+      "durationMs": 22795,
       "usage": {
-        "input_tokens": 4,
-        "output_tokens": 625,
-        "cache_read_input_tokens": 33006,
-        "cache_creation_input_tokens": 7489
+        "input_tokens": 7,
+        "output_tokens": 845,
+        "cache_read_input_tokens": 99176,
+        "cache_creation_input_tokens": 9341
       },
       "score": 6,
       "total": 6,
@@ -267,13 +384,29 @@
     },
     {
       "scenario": "project-architecture",
+      "mode": "guided",
+      "repeat": 2,
+      "durationMs": 14469,
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 780,
+        "cache_read_input_tokens": 37230,
+        "cache_creation_input_tokens": 0
+      },
+      "score": 6,
+      "total": 6,
+      "answered": 6,
+      "promptTokens": 478
+    },
+    {
+      "scenario": "project-architecture",
       "mode": "baseline",
       "repeat": 3,
-      "durationMs": 5587,
+      "durationMs": 5812,
       "usage": {
         "input_tokens": 3,
-        "output_tokens": 135,
-        "cache_read_input_tokens": 123622,
+        "output_tokens": 142,
+        "cache_read_input_tokens": 123619,
         "cache_creation_input_tokens": 0
       },
       "score": 6,
@@ -285,17 +418,33 @@
       "scenario": "project-architecture",
       "mode": "mcp",
       "repeat": 3,
-      "durationMs": 18279,
+      "durationMs": 29346,
       "usage": {
-        "input_tokens": 4,
-        "output_tokens": 694,
-        "cache_read_input_tokens": 33006,
-        "cache_creation_input_tokens": 5636
+        "input_tokens": 7,
+        "output_tokens": 1278,
+        "cache_read_input_tokens": 99790,
+        "cache_creation_input_tokens": 10048
       },
       "score": 6,
       "total": 6,
       "answered": 6,
       "promptTokens": 292
+    },
+    {
+      "scenario": "project-architecture",
+      "mode": "guided",
+      "repeat": 3,
+      "durationMs": 12793,
+      "usage": {
+        "input_tokens": 4,
+        "output_tokens": 785,
+        "cache_read_input_tokens": 37230,
+        "cache_creation_input_tokens": 0
+      },
+      "score": 6,
+      "total": 6,
+      "answered": 6,
+      "promptTokens": 478
     }
   ],
   "aggregate": {
@@ -305,8 +454,8 @@
         "ci95Low": 1,
         "ci95High": 1
       },
-      "processedTokens": 973323,
-      "cost": 2.472945
+      "processedTokens": 973296,
+      "cost": 2.2592602499999996
     },
     "mcp": {
       "accuracy": {
@@ -314,8 +463,17 @@
         "ci95Low": 1,
         "ci95High": 1
       },
-      "processedTokens": 560906,
-      "cost": 1.435095
+      "processedTokens": 877466,
+      "cost": 2.1202995000000002
+    },
+    "guided": {
+      "accuracy": {
+        "mean": 0.9444444444444444,
+        "ci95Low": 0.8803888888888889,
+        "ci95High": 1.0085
+      },
+      "processedTokens": 625937,
+      "cost": 1.61579475
     }
   }
 }

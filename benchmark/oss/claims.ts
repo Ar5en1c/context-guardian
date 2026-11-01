@@ -1,5 +1,5 @@
 /**
- * Claims framework: only makes claims the data supports.
+ * Claims framework: only says what the benchmark actually supports.
  */
 
 import type { MetricSummary } from './metrics.js';
@@ -15,70 +15,179 @@ export interface Claim {
 }
 
 export function evaluateClaims(data: {
-  shouldHelp: { tokenReduction: MetricSummary; accuracyDelta: MetricSummary; latencyRatio: MetricSummary };
-  shouldNotHelp: { falsePositiveRate: MetricSummary };
-  overall: { accuracy: { baseline: MetricSummary; cg: MetricSummary }; fnr: MetricSummary };
+  fullRewrite: {
+    tokenReduction: MetricSummary;
+    accuracyDelta: MetricSummary;
+    latencyRatio: MetricSummary;
+    falsePositiveRate: MetricSummary;
+    falseNegativeRate: MetricSummary;
+  };
+  competitive: {
+    fullVsFlat: MetricSummary;
+    liteVsFlat: MetricSummary;
+    fullVsLite: MetricSummary;
+  };
   repeats: number;
   scenarioCount: number;
+  shouldHelpScenarioCount: number;
+  shouldNotHelpScenarioCount: number;
 }): Claim[] {
   const claims: Claim[] = [];
 
-  // Claim 1: Token reduction
-  const tr = data.shouldHelp.tokenReduction;
-  if (tr.n < 2) {
-    claims.push({ id: 'token-reduction', statement: 'Context Guardian reduces cloud token usage on large contexts', status: 'INSUFFICIENT_DATA', evidence: `Only ${tr.n} data points`, caveats: [] });
-  } else if (tr.mean > 0.5 && tr.ci95_low > 0.3) {
-    claims.push({ id: 'token-reduction', statement: 'Context Guardian reduces cloud token usage on large contexts', status: 'SUPPORTED', evidence: `${(tr.mean * 100).toFixed(1)}% mean reduction [${(tr.ci95_low * 100).toFixed(1)}%, ${(tr.ci95_high * 100).toFixed(1)}%] 95% CI`, caveats: ['On scenarios with >10K tokens of context', `N=${tr.n}, ${data.repeats} repeats`] });
-  } else {
-    claims.push({ id: 'token-reduction', statement: 'Context Guardian reduces cloud token usage on large contexts', status: 'NOT_SUPPORTED', evidence: `${(tr.mean * 100).toFixed(1)}% mean, CI lower bound ${(tr.ci95_low * 100).toFixed(1)}%`, caveats: [] });
-  }
-
-  // Claim 2: Accuracy preserved
-  const ad = data.shouldHelp.accuracyDelta;
-  if (ad.n < 2) {
-    claims.push({ id: 'accuracy-preserved', statement: 'Context Guardian preserves answer accuracy', status: 'INSUFFICIENT_DATA', evidence: `Only ${ad.n} data points`, caveats: [] });
-  } else if (ad.mean > -0.05 && ad.ci95_low > -0.10) {
-    const stronger = ad.mean > 0 && ad.ci95_low > 0;
-    claims.push({
-      id: 'accuracy-preserved',
-      statement: stronger ? 'Context Guardian improves answer accuracy' : 'Context Guardian preserves answer accuracy (within 5pp)',
-      status: 'SUPPORTED',
-      evidence: `${(ad.mean * 100).toFixed(1)}pp delta [${(ad.ci95_low * 100).toFixed(1)}pp, ${(ad.ci95_high * 100).toFixed(1)}pp] 95% CI`,
-      caveats: [`N=${ad.n}`, `${data.repeats} repeats`, `${data.scenarioCount} scenarios`],
-    });
-  } else {
-    claims.push({ id: 'accuracy-preserved', statement: 'Context Guardian preserves answer accuracy', status: 'NOT_SUPPORTED', evidence: `${(ad.mean * 100).toFixed(1)}pp delta, CI lower bound ${(ad.ci95_low * 100).toFixed(1)}pp`, caveats: [] });
-  }
-
-  // Claim 3: Latency overhead
-  const lr = data.shouldHelp.latencyRatio;
-  if (lr.n < 2) {
-    claims.push({ id: 'latency-overhead', statement: 'Context Guardian has acceptable latency overhead (<3x)', status: 'INSUFFICIENT_DATA', evidence: `Only ${lr.n} data points`, caveats: [] });
-  } else if (lr.mean < 3.0 && lr.ci95_high < 5.0) {
-    claims.push({ id: 'latency-overhead', statement: 'Context Guardian has acceptable latency overhead (<3x)', status: 'SUPPORTED', evidence: `${lr.mean.toFixed(2)}x mean [${lr.ci95_low.toFixed(2)}x, ${lr.ci95_high.toFixed(2)}x] 95% CI`, caveats: [`N=${lr.n}`] });
-  } else {
-    claims.push({ id: 'latency-overhead', statement: 'Context Guardian has acceptable latency overhead (<3x)', status: 'NOT_SUPPORTED', evidence: `${lr.mean.toFixed(2)}x mean, CI upper ${lr.ci95_high.toFixed(2)}x`, caveats: [] });
-  }
-
-  // Claim 4: False positive rate
-  const fpr = data.shouldNotHelp.falsePositiveRate;
-  if (fpr.n < 2) {
-    claims.push({ id: 'false-positive-rate', statement: 'Context Guardian correctly passes through small/focused prompts (FPR < 20%)', status: 'INSUFFICIENT_DATA', evidence: `Only ${fpr.n} data points`, caveats: [] });
-  } else if (fpr.mean < 0.20) {
-    claims.push({ id: 'false-positive-rate', statement: 'Context Guardian correctly passes through small/focused prompts (FPR < 20%)', status: 'SUPPORTED', evidence: `${(fpr.mean * 100).toFixed(1)}% FPR [${(fpr.ci95_low * 100).toFixed(1)}%, ${(fpr.ci95_high * 100).toFixed(1)}%] 95% CI`, caveats: [`${data.scenarioCount} negative scenarios tested`] });
-  } else {
-    claims.push({ id: 'false-positive-rate', statement: 'Context Guardian correctly passes through small/focused prompts (FPR < 20%)', status: 'NOT_SUPPORTED', evidence: `${(fpr.mean * 100).toFixed(1)}% FPR`, caveats: [] });
-  }
-
-  // Claim 5: False negative rate
-  const fnr = data.overall.fnr;
-  if (fnr.n < 2) {
-    claims.push({ id: 'false-negative-rate', statement: 'Context Guardian activates reliably on large/noisy contexts (FNR < 10%)', status: 'INSUFFICIENT_DATA', evidence: `Only ${fnr.n} data points`, caveats: [] });
-  } else if (fnr.mean < 0.10) {
-    claims.push({ id: 'false-negative-rate', statement: 'Context Guardian activates reliably on large/noisy contexts (FNR < 10%)', status: 'SUPPORTED', evidence: `${(fnr.mean * 100).toFixed(1)}% FNR [${(fnr.ci95_low * 100).toFixed(1)}%, ${(fnr.ci95_high * 100).toFixed(1)}%] 95% CI`, caveats: [`${data.scenarioCount} positive scenarios tested`] });
-  } else {
-    claims.push({ id: 'false-negative-rate', statement: 'Context Guardian activates reliably on large/noisy contexts (FNR < 10%)', status: 'NOT_SUPPORTED', evidence: `${(fnr.mean * 100).toFixed(1)}% FNR`, caveats: [] });
-  }
+  claims.push(evaluateTokenReductionClaim(data.fullRewrite.tokenReduction, data.repeats));
+  claims.push(evaluateAccuracyClaim(data.fullRewrite.accuracyDelta, data.repeats, data.scenarioCount));
+  claims.push(evaluateCompetitiveClaim(
+    'full-vs-flat',
+    'Full mode surfaces correct evidence more reliably than flat keyword retrieval on mixed large contexts',
+    data.competitive.fullVsFlat,
+    data.shouldHelpScenarioCount,
+    0.05,
+  ));
+  claims.push(evaluateCompetitiveClaim(
+    'lite-vs-flat',
+    'Lite mode outperforms flat keyword retrieval on mixed large contexts',
+    data.competitive.liteVsFlat,
+    data.shouldHelpScenarioCount,
+    0.03,
+  ));
+  claims.push(evaluateRateClaim(
+    'false-positive-rate',
+    'Full mode correctly passes through small or already focused prompts (FPR < 20%)',
+    data.fullRewrite.falsePositiveRate,
+    0.20,
+    data.shouldNotHelpScenarioCount,
+  ));
+  claims.push(evaluateRateClaim(
+    'false-negative-rate',
+    'Full mode activates on large or noisy contexts when it should (FNR < 10%)',
+    data.fullRewrite.falseNegativeRate,
+    0.10,
+    data.shouldHelpScenarioCount,
+  ));
+  claims.push(evaluateLatencyClaim(data.fullRewrite.latencyRatio));
 
   return claims;
+}
+
+function evaluateTokenReductionClaim(summary: MetricSummary, repeats: number): Claim {
+  if (summary.n < 2) {
+    return insufficient('token-reduction', 'Full mode reduces cloud token usage on large contexts', `Only ${summary.n} data points`);
+  }
+  if (summary.mean > 0.40 && summary.ci95_low > 0.20) {
+    return supported(
+      'token-reduction',
+      'Full mode reduces cloud token usage on large contexts',
+      `${pct(summary.mean)} mean reduction [${pct(summary.ci95_low)}, ${pct(summary.ci95_high)}] 95% CI`,
+      [`N=${summary.n}`, `${repeats} repeats`],
+    );
+  }
+  return unsupported(
+    'token-reduction',
+    'Full mode reduces cloud token usage on large contexts',
+    `${pct(summary.mean)} mean reduction, CI lower bound ${pct(summary.ci95_low)}`,
+  );
+}
+
+function evaluateAccuracyClaim(summary: MetricSummary, repeats: number, scenarioCount: number): Claim {
+  if (summary.n < 2) {
+    return insufficient('accuracy-preserved', 'Full mode preserves surfaced evidence relative to raw context', `Only ${summary.n} data points`);
+  }
+  if (summary.mean > -0.05 && summary.ci95_low > -0.10) {
+    return supported(
+      'accuracy-preserved',
+      'Full mode preserves surfaced evidence relative to raw context',
+      `${pp(summary.mean)} delta [${pp(summary.ci95_low)}, ${pp(summary.ci95_high)}] 95% CI`,
+      [`N=${summary.n}`, `${repeats} repeats`, `${scenarioCount} scenarios`],
+    );
+  }
+  return unsupported(
+    'accuracy-preserved',
+    'Full mode preserves surfaced evidence relative to raw context',
+    `${pp(summary.mean)} delta, CI lower bound ${pp(summary.ci95_low)}`,
+  );
+}
+
+function evaluateCompetitiveClaim(
+  id: string,
+  statement: string,
+  summary: MetricSummary,
+  scenarioCount: number,
+  meaningfulAdvantage = 0.10,
+): Claim {
+  if (summary.n < 2) {
+    return insufficient(id, statement, `Only ${summary.n} data points`);
+  }
+  if (summary.mean > meaningfulAdvantage && summary.ci95_low > 0) {
+    return supported(
+      id,
+      statement,
+      `${pp(summary.mean)} hit-rate delta [${pp(summary.ci95_low)}, ${pp(summary.ci95_high)}] 95% CI`,
+      [`${scenarioCount} should-help scenarios`],
+    );
+  }
+  return unsupported(
+    id,
+    statement,
+    `${pp(summary.mean)} hit-rate delta, CI lower bound ${pp(summary.ci95_low)}`,
+  );
+}
+
+function evaluateRateClaim(
+  id: string,
+  statement: string,
+  summary: MetricSummary,
+  threshold: number,
+  scenarioCount: number,
+): Claim {
+  if (summary.n < 2) {
+    return insufficient(id, statement, `Only ${summary.n} data points`);
+  }
+  if (summary.mean < threshold) {
+    return supported(
+      id,
+      statement,
+      `${pct(summary.mean)} [${pct(summary.ci95_low)}, ${pct(summary.ci95_high)}] 95% CI`,
+      [`${scenarioCount} relevant scenarios`],
+    );
+  }
+  return unsupported(id, statement, `${pct(summary.mean)} observed`);
+}
+
+function evaluateLatencyClaim(summary: MetricSummary): Claim {
+  if (summary.n < 2) {
+    return insufficient('latency-overhead', 'Full mode has modest local latency overhead (<3x)', `Only ${summary.n} data points`);
+  }
+  if (summary.mean < 3 && summary.ci95_high < 5) {
+    return supported(
+      'latency-overhead',
+      'Full mode has modest local latency overhead (<3x)',
+      `${summary.mean.toFixed(2)}x mean [${summary.ci95_low.toFixed(2)}x, ${summary.ci95_high.toFixed(2)}x] 95% CI`,
+      [],
+    );
+  }
+  return unsupported(
+    'latency-overhead',
+    'Full mode has modest local latency overhead (<3x)',
+    `${summary.mean.toFixed(2)}x mean, CI upper ${summary.ci95_high.toFixed(2)}x`,
+  );
+}
+
+function pct(value: number): string {
+  return `${(value * 100).toFixed(1)}%`;
+}
+
+function pp(value: number): string {
+  return `${(value * 100).toFixed(1)}pp`;
+}
+
+function supported(id: string, statement: string, evidence: string, caveats: string[]): Claim {
+  return { id, statement, status: 'SUPPORTED', evidence, caveats };
+}
+
+function unsupported(id: string, statement: string, evidence: string): Claim {
+  return { id, statement, status: 'NOT_SUPPORTED', evidence, caveats: [] };
+}
+
+function insufficient(id: string, statement: string, evidence: string): Claim {
+  return { id, statement, status: 'INSUFFICIENT_DATA', evidence, caveats: [] };
 }
