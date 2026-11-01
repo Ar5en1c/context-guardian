@@ -1,7 +1,7 @@
 {
   "name": "context-guardian-mcp",
   "version": "0.3.1",
-  "description": "MCP server + proxy that indexes context locally with Ollama and gives agents precision retrieval tools instead of raw dumps.",
+  "description": "MCP server for coding agents that turns mixed context into focused retrieval, with lite fallback and optional local-LLM full mode.",
   "type": "module",
   "preferGlobal": true,
   "bin": {
@@ -21,11 +21,13 @@
     "test:watch": "vitest",
     "lint": "tsc --noEmit",
     "bench:semantic": "tsx benchmark/run-semantic-routing-benchmark.ts",
-    "bench:droid": "tsx benchmark/run-droid-ab.ts",
+    "bench:droid": "npm run bench:oss",
+    "bench:droid:internal": "tsx benchmark/run-droid-ab.ts --internal-acknowledge-bias true",
     "bench:multi": "tsx benchmark/run-multi-task-benchmark.ts",
     "bench:oss": "tsx benchmark/oss/run-oss-benchmark.ts",
     "bench:oss:quick": "tsx benchmark/oss/run-oss-benchmark.ts --repeats 1 --scenarios small-clean-fix,medium-auth-incident,large-noisy-auth",
     "bench:realworld": "tsx benchmark/run-realworld-ab.ts",
+    "bench:realworld:internal": "tsx benchmark/run-realworld-ab.ts",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
@@ -48,12 +50,15 @@
   "license": "MIT",
   "packageManager": "npm@10.9.4",
   "dependencies": {
+    "@ast-grep/napi": "^0.39.6",
     "@hono/node-server": "^1.19.13",
+    "@modelcontextprotocol/sdk": "^1.29.0",
     "chalk": "^5.4.1",
     "commander": "^13.1.0",
     "eventsource-parser": "^3.0.1",
     "gpt-tokenizer": "^2.8.1",
     "hono": "^4.7.6",
+    "repomix": "^1.13.1",
     "sql.js": "^1.14.1",
     "zod": "^3.24.2"
   },
