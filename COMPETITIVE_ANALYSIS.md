@@ -45,14 +45,10 @@ Context Guardian is strongest when:
 - the agent needs retrieval tools instead of a one-shot packed dump
 - cost and context-window pressure matter
 
-Measured public evidence:
+Evidence so far:
 
-- See [benchmark/oss/results/RESULTS.md](benchmark/oss/results/RESULTS.md)
-- Current public OSS benchmark supports:
-  - strong token reduction on large contexts
-  - better retrieval hit rate than a flat keyword baseline on mixed large contexts
-  - low false-positive and false-negative routing in the benchmark scenarios
-- Current public OSS benchmark does **not** support a low-latency claim
+- The only numbers are from the synthetic OSS benchmark in [benchmark/oss/results/RESULTS.md](benchmark/oss/results/RESULTS.md). Its "full mode" arm used a deterministic stand-in rather than a real model, its Serena arm only used `search_for_pattern`, and it failed its own latency check (215x against a target under 3x). Treat it as a smoke test.
+- The public evaluation that replaces it is planned in [docs/BENCHMARK-PLAN.md](docs/BENCHMARK-PLAN.md).
 
 ## Current Gaps
 

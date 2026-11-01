@@ -2,32 +2,20 @@
 
 [![CI](https://github.com/Ar5en1c/context-guardian/actions/workflows/ci.yml/badge.svg)](https://github.com/Ar5en1c/context-guardian/actions/workflows/ci.yml)
 
-MCP server that gives coding agents a brain for mixed context, not just a grep.
+MCP server that indexes code, logs and configs locally and gives coding agents search tools, so they can pull the pieces they need instead of reading a whole dump.
 
-Works with MCP-compatible agents like Claude Code, Cursor, Aider, Cline, and Factory Droid. It can also run as an **advanced/experimental** transparent proxy for agents that call OpenAI or Anthropic APIs directly.
+It works with MCP clients such as Claude Code, Cursor, Aider, Cline and Factory Droid. It can also run as an experimental proxy for agents that call the OpenAI or Anthropic APIs directly.
 
-By default, `context-guardian` starts the MCP server. If Ollama or another local backend is not available, it falls back to **lite mode** instead of failing to start.
+## How search works
 
-## How It Works
+1. The agent indexes content with `index_content` or `repo_import`.
+2. Context Guardian chunks it and labels each chunk (code, log, error, config and so on) with fast heuristics.
+3. Queries run BM25 over the chunk text and file path. If an embedding model is configured, its ranking is merged with BM25 by reciprocal rank fusion. An optional reranker can reorder the top results.
+4. The agent gets back ranked chunks or a ranked file list.
 
-1. Your agent sends a mixed context dump: code, logs, configs, stack traces
-2. Context Guardian chunks and indexes that material locally
-3. Instead of forwarding the whole dump, it gives the model retrieval tools
-4. The model pulls back only the slices it actually needs
+No generative model runs when the agent searches. A small local model is only used for two optional features, both off by default and both cached: short file summaries written at index time, and query expansion.
 
-In **full mode**, a local model handles intent extraction, classification, embeddings, and compaction. In **lite mode**, Context Guardian still works with heuristic classification and keyword retrieval, so onboarding does not block on local model setup.
-
-## Before vs After (mixed log + code context)
-
-**Flat retrieval (grep-style only):**
-- pulls many partial matches across noisy logs
-- misses cross-artifact links (error -> config -> code path)
-- higher chance of shallow answers
-
-**Context Guardian full mode:**
-- classifies artifacts (log/error/code/config/output)
-- routes retrieval using intent + entity hints
-- surfaces tighter evidence before the cloud model reasons
+With nothing installed, you get BM25 search. If Ollama is running, the default setup also uses `nomic-embed-text` for embeddings.
 
 ## Quick Start (MCP Mode)
 
@@ -44,18 +32,76 @@ npx context-guardian-mcp stdio
 
 That starts the MCP server on `http://localhost:9120/mcp`.
 
-If Ollama is running at `http://localhost:11434`, Context Guardian starts in full mode automatically. If not, it starts in lite mode and prints the commands needed to enable full mode.
+If Ollama answers at `http://localhost:11434`, search adds embeddings from `nomic-embed-text`. If it doesn't, the server still starts and search uses BM25 only.
 
-## Full Mode Backends
+## Search configuration
 
-Default full mode uses Ollama:
+Settings live under `retrieval` in `guardian.config.json` (create one with `context-guardian init`):
+
+```json
+{
+  "retrieval": {
+    "embedder": { "provider": "auto" },
+    "reranker": { "provider": "none" },
+    "rrf_k": 60,
+    "candidate_pool": 50,
+    "index_summaries": false,
+    "query_rewrite": false
+  }
+}
+```
+
+Embedder providers:
+
+| `provider` | What it does |
+|---|---|
+| `auto` (default) | Uses `local_llm.embed_model` through the local backend when it's up, otherwise BM25 only |
+| `none` | BM25 only |
+| `ollama` | Ollama `/api/embed` |
+| `openai-compatible` | Any `/v1/embeddings` endpoint: LM Studio, llama.cpp server, vLLM, TEI |
+| `transformers` | Local ONNX model through transformers.js. Needs `npm install @huggingface/transformers`. Model downloads stay off unless you set `allow_download: true` |
+
+Query and document prompts for nomic-embed-text, EmbeddingGemma and Qwen3-Embedding are applied automatically. You can override them with `query_prefix` and `document_prefix`. `dimensions` truncates Matryoshka embeddings, for example to 256.
+
+Example with a local ONNX model:
+
+```json
+{
+  "retrieval": {
+    "embedder": {
+      "provider": "transformers",
+      "model": "onnx-community/embeddinggemma-300m-ONNX",
+      "dtype": "q8",
+      "allow_download": true
+    }
+  }
+}
+```
+
+The reranker talks to any `/rerank` endpoint in the shape llama.cpp server, vLLM, Jina and Cohere use. It's meant for Qwen3-Reranker-0.6B:
+
+```json
+{
+  "retrieval": {
+    "reranker": { "provider": "http", "endpoint": "http://localhost:8080/v1", "model": "Qwen3-Reranker-0.6B", "top_n": 20 }
+  }
+}
+```
+
+`index_summaries` and `query_rewrite` use the chat model from `local_llm`. Summaries are cached by file content in `.context-guardian/file-summaries.json`, and query expansion only adds terms to the original query.
+
+None of these combinations have public quality or latency numbers yet. See [docs/BENCHMARK-PLAN.md](docs/BENCHMARK-PLAN.md) for how they'll be measured.
+
+## Local Backends
+
+The local backend supplies the default embedder and the optional chat model. Ollama is the default:
 
 ```bash
 context-guardian setup
 context-guardian mcp
 ```
 
-You can also point it at an OpenAI-compatible local endpoint such as LM Studio, llama.cpp server, or vLLM:
+An OpenAI-compatible endpoint such as LM Studio, llama.cpp server or vLLM works too:
 
 ```bash
 context-guardian mcp \
@@ -65,11 +111,13 @@ context-guardian mcp \
   --embed-model nomic-embed-text
 ```
 
-To force heuristic-only mode:
+To skip the local backend entirely:
 
 ```bash
 context-guardian mcp --backend lite
 ```
+
+## Connecting Your Agent
 
 ### Factory Droid
 ```bash
@@ -102,7 +150,7 @@ HTTP:
 }
 ```
 
-## Quick Start (Proxy Mode — advanced/experimental)
+## Quick Start (Proxy Mode, experimental)
 
 ```bash
 # Start the proxy
@@ -112,24 +160,25 @@ context-guardian start
 export OPENAI_BASE_URL=http://localhost:9119/v1
 ```
 
-The proxy intercepts requests above the token threshold, rewrites them with RAG tools, runs a multi-round tool loop with the cloud, and returns the final response. Requests below the threshold pass through unchanged. For architecture and caveats, see [docs/proxy-mode.md](docs/proxy-mode.md).
+The proxy intercepts requests above the token threshold, rewrites them with RAG tools, runs a multi-round tool loop with the cloud, and returns the final response. Requests below the threshold pass through unchanged. The rewrite step uses the same model-free search as MCP mode. For architecture and caveats, see [docs/proxy-mode.md](docs/proxy-mode.md).
 
 ## Requirements
 
-- **Node.js 20+**
-- **Optional for full mode:** a local backend
-  - **Ollama** with `qwen3.5:4b` and `nomic-embed-text`
-  - or an **OpenAI-compatible** `/v1` endpoint with chat + embeddings
+- Node.js 20+
+- Optional: Ollama with `nomic-embed-text`, or any OpenAI-compatible `/v1/embeddings` endpoint, for embeddings
+- Optional: a chat model such as `qwen3.5:4b` for index-time summaries and query expansion
+- Optional: `@huggingface/transformers` for in-process ONNX embeddings
 
 ## MCP Tools Exposed
 
 | Tool | Description |
 |------|-------------|
 | `index_content` | Index raw text (code, logs, configs) into the local store |
+| `search` | Ranked search over everything indexed: BM25, plus embeddings and a reranker when configured. Returns passages or a ranked file list |
 | `grep` | Regex search across all indexed content with context lines |
-| `log_search` | Search logs/errors by query with relevance scoring |
+| `log_search` | Search logs and errors by query, ranked with BM25 |
 | `file_read` | Read a specific indexed file or path |
-| `summary` | Get a summary of indexed content by topic |
+| `summary` | Extractive overview of indexed content by topic, plus stored file summaries if enabled |
 | `repo_map` | Structural map of indexed repository (key files + symbols) |
 | `file_tree` | Compact file tree with coverage summary |
 | `symbol_find` | Find functions/classes/interfaces across indexed code |
@@ -140,59 +189,29 @@ The proxy intercepts requests above the token threshold, rewrites them with RAG 
 
 `repo_import` is exposed in MCP mode. In proxy mode it remains opt-in through `config.tools` and `tool_policy.allowed_execute_tools` because it can access local paths or remote repositories.
 
-For local imports, `repo_import` now supports an advisory secret scan path:
-
-- **Repomix** remains the packer and still surfaces its own suspicious-file summary
-- **Gitleaks** is used opportunistically when installed to scan the imported local working tree for hardcoded secrets
-- if `gitleaks` is not installed, Context Guardian degrades cleanly and keeps the Repomix summary
-- remote imports skip the advisory scan because there is no local checkout to inspect
+For local imports, `repo_import` can also run an advisory secret scan. Repomix packs the repo and reports its own suspicious-file summary. If `gitleaks` is installed, it scans the local working tree for hardcoded secrets as well. Without it, you get the Repomix summary only. Remote imports skip the advisory scan because there's no local checkout to inspect.
 
 ## Benchmarking
 
-The public benchmark is:
+`npm run bench:oss` runs a synthetic mixed-context benchmark that lives in this repo. Treat it as a smoke test. It says little about search quality, for these reasons:
 
-```bash
-npm run bench:oss -- --repeats 5
-```
+- Its "full mode" arm uses a deterministic stand-in instead of a real model, so full and lite mode score the same.
+- Its last recorded run predates the BM25 search path described above.
+- Its latency check failed: local overhead was 215x the raw path, against a target under 3x.
+- Its Serena arm only used Serena's text search (`search_for_pattern`), not its symbol tools.
 
-It measures two things in a reproducible local run:
+Results from that run are in [benchmark/oss/results/RESULTS.md](benchmark/oss/results/RESULTS.md), and the method is in [docs/benchmark-methodology.md](docs/benchmark-methodology.md).
 
-- **Rewrite behavior**: raw context vs. Context Guardian full mode for token reduction, routing, and evidence preservation
-- **Retrieval quality**: Context Guardian **full mode**, **lite mode**, and a **flat keyword retrieval** baseline on the same mixed-context scenarios
+The public evaluation is planned in [docs/BENCHMARK-PLAN.md](docs/BENCHMARK-PLAN.md): file localization Recall@5 on MULocBench and SWE-bench Verified, an embedder and reranker table, p50/p95 latency, Serena with its symbol tools, an index-time summary ablation and a real-agent token A/B. Until it runs, this README makes no accuracy, savings or speed claims.
 
-The OSS benchmark is designed to avoid the main failure modes of toy MCP benchmarks:
+`bench:droid:internal` and `bench:realworld:internal` are internal experiments and aren't used for public claims.
 
-- questions are phrased in natural language rather than exact config keys
-- facts are scattered through noise instead of planted at the head or tail
-- negative scenarios are included where Context Guardian should stay out of the way
-- the scoring model checks what each retrieval arm actually surfaces, not just what it indexed
+## Related Tools
 
-Generated results live in [benchmark/oss/results/RESULTS.md](benchmark/oss/results/RESULTS.md).
+- [Serena](https://github.com/oraios/serena) works at the symbol level through language servers and supports editing and refactoring. Context Guardian searches mixed text (logs, configs, docs and code) and doesn't edit.
+- [Repomix](https://github.com/yamadashy/repomix) packs a repository into one file. Context Guardian uses it inside `repo_import` and then indexes the result for search.
 
-Legacy scripts such as `bench:droid` and `bench:realworld` remain useful for internal validation, but they are not the public headline benchmark.
-
-### Snapshot (latest local OSS run, 5 repeats)
-
-| Metric | Result |
-|---|---:|
-| Mean token reduction on should-help scenarios | 97.2% |
-| Full vs flat retrieval hit-rate delta | +7.4pp |
-| Lite vs flat retrieval hit-rate delta | +7.4pp |
-| False positive rate (should-not-help scenarios) | 0.0% |
-| False negative rate (should-help scenarios) | 0.0% |
-
-Use this as a directional snapshot; always treat `benchmark/oss/results/RESULTS.md` as the source of truth. Detailed methodology and claim gating live in [docs/benchmark-methodology.md](docs/benchmark-methodology.md).
-
-## Competitive Position
-
-Context Guardian is not trying to replace symbol-aware IDE agents like Serena or repo packers like Repomix.
-
-- Compared with **Serena**, Context Guardian is stronger on mixed code/log/config context reduction and measured token savings, while Serena is stronger on symbol-level editing and refactoring.
-- Compared with **Repomix**, Context Guardian is stronger as an interactive retrieval/runtime layer, while Repomix is stronger at one-shot repository packing and remote repo export flows.
-
-The current competitive snapshot and the implemented response live in [COMPETITIVE_ANALYSIS.md](COMPETITIVE_ANALYSIS.md).
-
-The build-vs-buy roadmap for replacing custom infrastructure with existing OSS lives in [OSS_ADOPTION_PLAN.md](OSS_ADOPTION_PLAN.md).
+Notes on both are in [COMPETITIVE_ANALYSIS.md](COMPETITIVE_ANALYSIS.md). The plan for reusing existing open source pieces is in [OSS_ADOPTION_PLAN.md](OSS_ADOPTION_PLAN.md).
 
 ## CLI Commands
 
@@ -231,17 +250,15 @@ context-guardian start \
 ```
 Agent (Claude Code, Cursor, Aider...)
   │
-  ├─[MCP mode]─→ Context Guardian MCP Server ──→ Local backend (optional)
-  │               index_content / grep / search    ↓
-  │               ←── tool results ────────────── chunks + embeddings
+  ├─[MCP mode]─→ Context Guardian MCP server
+  │               index: chunk → heuristic labels → embeddings (optional)
+  │               query: BM25 ⊕ embeddings (RRF) → reranker (optional)
   │
-  └─[Proxy mode]→ Context Guardian Proxy ──→ Cloud API (OpenAI/Anthropic)
+  └─[Proxy mode]→ Context Guardian proxy ──→ Cloud API (OpenAI/Anthropic)
                    intercept → rewrite → tool loop → response
 ```
 
-**Local processing:** Chunking, classification, optional embeddings, cosine similarity search, entity extraction, session memory with SQLite persistence.
-
-**Cloud forwarding:** OpenAI and Anthropic format detection, multi-round tool call loop (up to 10 rounds), streaming SSE synthesis, auto-compaction of tool loop context.
+Everything runs locally: chunking, labels, BM25, optional embeddings and cosine search, entity extraction, and session memory in SQLite (sql.js). The proxy also handles OpenAI and Anthropic request formats, a tool loop of up to 10 rounds, SSE streaming and compaction of the tool loop context.
 
 ## License
 
@@ -249,4 +266,4 @@ MIT
 
 ## Author
 
-Kuldeep Singh — [LinkedIn](https://www.linkedin.com/in/kuldeep-5ingh/)
+Kuldeep Singh, [LinkedIn](https://www.linkedin.com/in/kuldeep-5ingh/)

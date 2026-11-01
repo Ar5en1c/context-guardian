@@ -1,7 +1,7 @@
 {
   "name": "context-guardian-mcp",
   "version": "0.3.1",
-  "description": "MCP server for coding agents that turns mixed context into focused retrieval, with lite fallback and optional local-LLM full mode.",
+  "description": "MCP server that indexes code, logs and configs locally and gives coding agents BM25 and embedding search.",
   "type": "module",
   "preferGlobal": true,
   "bin": {
