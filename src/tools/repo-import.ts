@@ -5,6 +5,7 @@ import { getSecurityProvider } from '../security/index.js';
 import type { SecurityFinding, SecurityProvider, SecurityScanResult } from '../security/index.js';
 import { registerTool } from './registry.js';
 import type { ToolContext, ToolHandler } from './registry.js';
+import { embedderFor, indexChunks, indexFileSummaries } from '../retrieval/indexer.js';
 
 registerTool({
   definition: {
@@ -125,31 +126,16 @@ async function indexPackResult(
     }));
   }
 
-  const embeddings: number[][] = [];
-  const batchSize = 64;
-
-  for (let i = 0; i < chunks.length; i += batchSize) {
-    const batch = chunks.slice(i, i + batchSize);
-    const texts = batch.map((chunk) => chunk.text);
-    const classified = await ctx.llm.classifyChunks(texts);
-    for (let j = 0; j < batch.length; j++) {
-      const label = classified[j]?.label;
-      if (label) batch[j].label = label;
-    }
-
-    let batchEmbeddings: number[][];
-    try {
-      batchEmbeddings = await ctx.llm.embed(texts);
-    } catch {
-      batchEmbeddings = batch.map(() => []);
-    }
-    embeddings.push(...batchEmbeddings);
-  }
-
-  ctx.store.addBatch(chunks, embeddings);
-  if (ctx.sessionStore) {
-    ctx.sessionStore.addChunks(chunks, embeddings, ctx.sessionId);
-  }
+  await indexChunks(chunks, {
+    store: ctx.store,
+    embedder: embedderFor(ctx),
+    sessionStore: ctx.sessionStore,
+    sessionId: ctx.sessionId,
+  });
+  await indexFileSummaries(
+    result.files.map((file) => ({ source: file.path, content: file.content })),
+    { store: ctx.store, retrieval: ctx.retrieval },
+  );
 
   return { chunkCount: chunks.length };
 }

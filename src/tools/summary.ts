@@ -1,6 +1,7 @@
 import { registerTool } from './registry.js';
 import type { ToolContext } from './registry.js';
 import { searchSessionHybrid } from './utils.js';
+import { fallbackSummary } from '../local-llm/heuristics.js';
 
 registerTool({
   definition: {
@@ -85,15 +86,16 @@ registerTool({
       lines.push(`\n**Breakdown:** ${errorCount} errors, ${codeCount} code, ${logCount} logs`);
     }
 
-    // If we have few enough chunks, also get LLM summary
+    // Query time stays model free: an extractive digest of the matching
+    // chunks, plus any index-time file summaries already stored.
     if (matchingChunks.length <= 8) {
-      const combined = matchingChunks.map((c) => c.text).join('\n---\n');
-      try {
-        const summary = await ctx.llm.summarize(`Topic: ${topic}\n\n${combined}`);
-        lines.push(`\n**Summary:** ${summary}`);
-      } catch {
-        // Skip LLM summary if it fails
-      }
+      const digest = fallbackSummary(matchingChunks.map((c) => c.text).join('\n'), 120);
+      if (digest) lines.push(`\n**Summary (extractive):**\n${digest}`);
+    }
+    const fileSummaries = ctx.store.getSummaries().slice(0, 5);
+    if (fileSummaries.length > 0) {
+      lines.push('\n**File summaries (made at index time):**');
+      for (const s of fileSummaries) lines.push(`- ${s.metadata.source}: ${s.text.slice(0, 300)}`);
     }
 
     return lines.join('\n');

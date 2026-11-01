@@ -64,7 +64,8 @@ describe('tool session fallback', () => {
       { store: new VectorStore(), llm: mockLLM, sessionStore },
     );
     expect(result).toContain('ETIMEDOUT');
-    expect(result).toContain('source: session');
+    // Session hits now report the original file path instead of a generic "session" label.
+    expect(result).toContain('source: auth.log');
   });
 
   it('grep falls back to persisted session chunks', async () => {

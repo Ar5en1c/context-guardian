@@ -6,6 +6,8 @@ import { countTokens } from '../proxy/interceptor.js';
 import { APP_VERSION } from '../version.js';
 import { registerAllTools } from '../tools/register-all.js';
 import { appendLiteModeNote } from '../local-llm/lite-note.js';
+import type { RetrievalRuntime } from '../retrieval/runtime.js';
+import { embedderFor, indexChunks, indexFileSummaries } from '../retrieval/indexer.js';
 
 export interface MCPStatsSnapshot {
   storeSize: number;
@@ -36,7 +38,7 @@ export interface MCPService {
   getStatsSnapshot(): MCPStatsSnapshot;
 }
 
-export function createMCPService(llm: LocalLLMAdapter): MCPService {
+export function createMCPService(llm: LocalLLMAdapter, retrieval?: RetrievalRuntime): MCPService {
   registerAllTools();
 
   const store = new VectorStore();
@@ -85,7 +87,7 @@ export function createMCPService(llm: LocalLLMAdapter): MCPService {
 
     const indexTool = {
       name: 'index_content',
-      description: 'Index raw text content (logs, code, config, etc.) into the Context Guardian store for later retrieval. Call this first before using log_search, grep, file_read, or summary.',
+      description: 'Index raw text content (logs, code, config, etc.) into the Context Guardian store for later retrieval. Call this first before using search, log_search, grep, file_read, or summary.',
       inputSchema: {
         type: 'object' as const,
         properties: {
@@ -114,18 +116,10 @@ export function createMCPService(llm: LocalLLMAdapter): MCPService {
 
       mcpStats.indexedTokens += countTokens(content);
       const chunks = chunkText(content, { source });
-      const classified = await llm.classifyChunks(chunks.map((chunk) => chunk.text));
-      for (let i = 0; i < chunks.length; i++) {
-        if (classified[i]) chunks[i].label = classified[i].label;
-      }
-
-      let embeddings: number[][] = [];
-      try {
-        embeddings = await llm.embed(chunks.map((chunk) => chunk.text));
-      } catch {
-        embeddings = chunks.map(() => []);
-      }
-      store.addBatch(chunks, embeddings);
+      // Index-time only: heuristic labels and document embeddings. No
+      // generative model runs unless index_summaries is on.
+      await indexChunks(chunks, { store, embedder: embedderFor({ llm, retrieval }) });
+      const summaries = await indexFileSummaries([{ source, content }], { store, retrieval });
 
       const labels = chunks.map((chunk) => chunk.label);
       const labelSummary = [...new Set(labels)]
@@ -133,7 +127,7 @@ export function createMCPService(llm: LocalLLMAdapter): MCPService {
         .join(', ');
 
       return appendLiteModeNote(
-        `Indexed ${chunks.length} chunks from "${source}". Labels: ${labelSummary}. Store now has ${store.size} total chunks. Use log_search, grep, file_read, or summary to query.`,
+        `Indexed ${chunks.length} chunks from "${source}"${summaries ? ' plus a file summary' : ''}. Labels: ${labelSummary}. Store now has ${store.size} total chunks. Use search, grep, log_search, file_read, or summary to query.`,
         llm.name,
       );
     }
@@ -145,7 +139,7 @@ export function createMCPService(llm: LocalLLMAdapter): MCPService {
     }
 
     toolCalls++;
-    const result = await tool.handler(args, { store, llm });
+    const result = await tool.handler(args, { store, llm, retrieval });
     const resultTokens = countTokens(result);
     mcpStats.returnedTokens += resultTokens;
 

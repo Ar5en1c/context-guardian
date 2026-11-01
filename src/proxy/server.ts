@@ -5,6 +5,7 @@ import type { LocalLLMAdapter } from '../local-llm/adapter.js';
 import { VectorStore } from '../index/store.js';
 import { analyzeRequest, extractRawContent } from './interceptor.js';
 import { rewriteRequest, type RewriteResult } from './rewriter.js';
+import type { RetrievalRuntime } from '../retrieval/runtime.js';
 import { createSSEHeaders, synthesizeSSEStream, synthesizeAnthropicSSEStream } from './streaming.js';
 import { getTool } from '../tools/registry.js';
 import * as openai from './adapters/openai.js';
@@ -25,7 +26,13 @@ import { autoCompact } from './compaction.js';
 
 const MAX_TOOL_ROUNDS = 10;
 
-export function createProxyServer(config: Config, llm: LocalLLMAdapter, stats: Stats, sessionStore?: SessionStore) {
+export function createProxyServer(
+  config: Config,
+  llm: LocalLLMAdapter,
+  stats: Stats,
+  sessionStore?: SessionStore,
+  retrieval?: RetrievalRuntime,
+) {
   registerAllTools();
   const app = new Hono();
   const store = new VectorStore(); // shared store for health/stats only
@@ -66,17 +73,17 @@ export function createProxyServer(config: Config, llm: LocalLLMAdapter, stats: S
 
   // OpenAI-compatible: POST /v1/chat/completions
   app.post('/v1/chat/completions', async (c) => {
-    return handleProviderRequest(c, config, llm, stats, sessionStore, OPENAI_PROVIDER);
+    return handleProviderRequest(c, config, llm, stats, sessionStore, OPENAI_PROVIDER, retrieval);
   });
 
   // Also handle without /v1 prefix
   app.post('/chat/completions', async (c) => {
-    return handleProviderRequest(c, config, llm, stats, sessionStore, OPENAI_PROVIDER);
+    return handleProviderRequest(c, config, llm, stats, sessionStore, OPENAI_PROVIDER, retrieval);
   });
 
   // Anthropic-compatible: POST /v1/messages
   app.post('/v1/messages', async (c) => {
-    return handleProviderRequest(c, config, llm, stats, sessionStore, ANTHROPIC_PROVIDER);
+    return handleProviderRequest(c, config, llm, stats, sessionStore, ANTHROPIC_PROVIDER, retrieval);
   });
 
   // Passthrough for model listing
@@ -109,6 +116,7 @@ async function executeToolCalls(
   config: Config,
   sessionStore?: SessionStore,
   sessionId?: string,
+  retrieval?: RetrievalRuntime,
 ): Promise<Map<string, string>> {
   const results = new Map<string, string>();
   const promises = toolCalls.map(async (tc) => {
@@ -125,7 +133,7 @@ async function executeToolCalls(
     try {
       const args = JSON.parse(tc.function.arguments);
       const result = appendLiteModeNote(
-        await tool.handler(args, { store, llm, sessionStore, sessionId }),
+        await tool.handler(args, { store, llm, sessionStore, sessionId, retrieval }),
         llm.name,
       );
       results.set(tc.id, result);
@@ -163,6 +171,7 @@ interface ProviderInterceptContext<TRequest extends { model: string }> {
   body: TRequest;
   requestStore: VectorStore;
   rewrite: RewriteResult;
+  retrieval?: RetrievalRuntime;
 }
 
 interface ProviderAdapter<TRequest extends { model: string }> {
@@ -183,6 +192,7 @@ async function handleProviderRequest<TRequest extends { model: string }>(
   stats: Stats,
   sessionStore: SessionStore | undefined,
   adapter: ProviderAdapter<TRequest>,
+  retrieval?: RetrievalRuntime,
 ) {
   let body: unknown;
   try {
@@ -223,7 +233,7 @@ async function handleProviderRequest<TRequest extends { model: string }>(
     const rawContent = extractRawContent(messages);
     const rewrite = await rewriteRequest(
       rawContent, messages, llm, requestStore, config.tools, config.context_budget,
-      { sessionStore: sessionStore || undefined, sessionId, routeMode: decision.mode, decisionReasons: decision.reasons },
+      { sessionStore: sessionStore || undefined, sessionId, routeMode: decision.mode, decisionReasons: decision.reasons, retrieval },
     );
 
     if (!rewrite.roi.shouldRewrite) {
@@ -284,6 +294,7 @@ async function handleProviderRequest<TRequest extends { model: string }>(
       body,
       requestStore,
       rewrite,
+      retrieval,
     });
   } catch (err) {
     log('error', `${adapter.provider} intercept failed, falling back: ${err instanceof Error ? err.message : String(err)}`);
@@ -305,7 +316,7 @@ async function handleProviderRequest<TRequest extends { model: string }>(
 async function runOpenAIInterceptLoop(
   ctx: ProviderInterceptContext<openai.OpenAIRequest>,
 ): Promise<Response> {
-  const { c, config, llm, sessionStore, sessionId, apiKey, extraHeaders, body, requestStore, rewrite } = ctx;
+  const { c, config, llm, sessionStore, sessionId, apiKey, extraHeaders, body, requestStore, rewrite, retrieval } = ctx;
   const forwardReq = openai.buildForwardRequest(body, rewrite.messages, rewrite.tools);
   const wasStreaming = Boolean(body.stream);
   forwardReq.stream = false;
@@ -329,7 +340,7 @@ async function runOpenAIInterceptLoop(
     const toolCalls = openai.extractToolCalls(responseData);
     log('intercept', `Tool round ${round + 1}: ${toolCalls.map((t) => t.function.name).join(', ')}`);
 
-    const results = await executeToolCalls(toolCalls, requestStore, llm, config, sessionStore, sessionId);
+    const results = await executeToolCalls(toolCalls, requestStore, llm, config, sessionStore, sessionId, retrieval);
     const toolResultMsgs = openai.buildToolResultMessages(toolCalls, results);
 
     currentMessages = [
@@ -371,7 +382,7 @@ async function runOpenAIInterceptLoop(
 async function runAnthropicInterceptLoop(
   ctx: ProviderInterceptContext<anthropic.AnthropicRequest>,
 ): Promise<Response> {
-  const { c, config, llm, sessionStore, sessionId, apiKey, extraHeaders, body, requestStore, rewrite } = ctx;
+  const { c, config, llm, sessionStore, sessionId, apiKey, extraHeaders, body, requestStore, rewrite, retrieval } = ctx;
   const forwardReq = anthropic.buildForwardRequest(body, rewrite.messages, rewrite.tools);
   const wasStreaming = Boolean(body.stream);
   forwardReq.stream = false;
@@ -415,7 +426,7 @@ async function runAnthropicInterceptLoop(
       }
       try {
         const result = appendLiteModeNote(
-          await tool.handler(tu.input as Record<string, unknown>, { store: requestStore, llm, sessionStore, sessionId }),
+          await tool.handler(tu.input as Record<string, unknown>, { store: requestStore, llm, sessionStore, sessionId, retrieval }),
           llm.name,
         );
         if (sessionStore) {

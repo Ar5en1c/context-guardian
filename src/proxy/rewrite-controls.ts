@@ -5,6 +5,7 @@ import { getTool } from '../tools/registry.js';
 import { countTokens } from './interceptor.js';
 import type { ScopeClass, TaskProfile } from './task-profiler.js';
 import { log } from '../display/logger.js';
+import type { RetrievalRuntime } from '../retrieval/runtime.js';
 
 export interface BootstrapPlanStep {
   tool: string;
@@ -42,7 +43,7 @@ const MAX_STEP_CHARS = 750;
 export async function runDeterministicBootstrap(
   taskProfile: TaskProfile,
   searchPlan: BootstrapPlanStep[],
-  ctx: { store: VectorStore; llm: LocalLLMAdapter; sessionStore?: SessionStore; sessionId?: string },
+  ctx: { store: VectorStore; llm: LocalLLMAdapter; sessionStore?: SessionStore; sessionId?: string; retrieval?: RetrievalRuntime },
 ): Promise<BootstrapResult> {
   if (!BROAD_SCOPES.has(taskProfile.scopeClass)) {
     return emptyBootstrap();

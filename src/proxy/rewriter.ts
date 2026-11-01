@@ -9,6 +9,9 @@ import { extractEntities, type ExtractedEntity } from '../index/entity-extractor
 import type { SessionStore } from '../index/session-store.js';
 import { microcompactToolResults } from './compaction.js';
 import { formatTaskProfileBlock, profileTask, type TaskProfile } from './task-profiler.js';
+import { LiteAdapter } from '../local-llm/lite.js';
+import type { RetrievalRuntime } from '../retrieval/runtime.js';
+import { hybridSearch } from '../retrieval/hybrid.js';
 import { evaluateRewriteROI, runDeterministicBootstrap, type BootstrapResult, type RewriteROI } from './rewrite-controls.js';
 
 export interface RewriteResult {
@@ -39,6 +42,25 @@ export interface RewriteOptions {
   sessionId?: string;
   routeMode?: 'passthrough' | 'context_shape' | 'full_rewrite';
   decisionReasons?: string[];
+  /**
+   * When set, the request path runs without the generative model: heuristic
+   * intent and labels, extractive brief, and BM25 plus embedding retrieval.
+   * The model is only used for intent when query rewriting is enabled.
+   */
+  retrieval?: RetrievalRuntime;
+}
+
+function queryPathAdapter(llm: LocalLLMAdapter, retrieval: RetrievalRuntime): LocalLLMAdapter {
+  const lite = new LiteAdapter();
+  const embedder = retrieval.embedder;
+  return {
+    name: llm.name,
+    isAvailable: () => llm.isAvailable(),
+    extractIntent: retrieval.rewriter ? (text) => llm.extractIntent(text) : (text) => lite.extractIntent(text),
+    classifyChunks: (chunks) => lite.classifyChunks(chunks),
+    summarize: (text, maxTokens) => lite.summarize(text, maxTokens),
+    embed: embedder ? (texts) => embedder.embedDocuments(texts) : (texts) => lite.embed(texts),
+  };
 }
 
 interface RetrievalStep {
@@ -56,12 +78,13 @@ interface InvestigationBrief {
 export async function rewriteRequest(
   rawContent: string,
   originalMessages: Array<{ role: string; content: unknown }>,
-  llm: LocalLLMAdapter,
+  modelAdapter: LocalLLMAdapter,
   store: VectorStore,
   enabledTools: string[],
   contextBudget: number,
   options?: RewriteOptions,
 ): Promise<RewriteResult> {
+  const llm = options?.retrieval ? queryPathAdapter(modelAdapter, options.retrieval) : modelAdapter;
   const timer = new Timer();
   timer.mark('start');
   const inputTokens = countTokens(rawContent);
@@ -125,17 +148,34 @@ export async function rewriteRequest(
 
   // Relevance scoring: embed the goal and find top-K most relevant chunks
   let relevantChunks = chunks;
-  try {
-    const goalEmbedding = (await llm.embed([goal]))[0];
-    if (goalEmbedding && goalEmbedding.some((v) => v !== 0)) {
-      const scored = store.search(goalEmbedding, Math.min(12, chunks.length));
-      if (scored.length > 0) {
-        relevantChunks = scored.map((s) => s.chunk);
-        log('intercept', `Relevance filter: ${chunks.length} -> ${relevantChunks.length} chunks (top-K by cosine similarity)`);
-      }
+  if (options?.retrieval) {
+    const rt = options.retrieval;
+    const ranked = await hybridSearch(store, goal, {
+      limit: Math.min(12, chunks.length),
+      candidatePool: rt.candidatePool,
+      rrfK: rt.rrfK,
+      embedder: rt.embedder,
+      reranker: rt.reranker,
+      rerankTopN: rt.rerankTopN,
+      includeSummaries: false,
+    });
+    if (ranked.hits.length > 0) {
+      relevantChunks = ranked.hits.map((h) => h.chunk);
+      log('intercept', `Relevance filter: ${chunks.length} -> ${relevantChunks.length} chunks (BM25${ranked.signals.dense ? ' + embeddings' : ''})`);
     }
-  } catch {
-    // Fall back to all chunks
+  } else {
+    try {
+      const goalEmbedding = (await llm.embed([goal]))[0];
+      if (goalEmbedding && goalEmbedding.some((v) => v !== 0)) {
+        const scored = store.search(goalEmbedding, Math.min(12, chunks.length));
+        if (scored.length > 0) {
+          relevantChunks = scored.map((s) => s.chunk);
+          log('intercept', `Relevance filter: ${chunks.length} -> ${relevantChunks.length} chunks (top-K by cosine similarity)`);
+        }
+      }
+    } catch {
+      // Fall back to all chunks
+    }
   }
 
   // Load session memory block (core memory from previous requests)
@@ -162,6 +202,7 @@ export async function rewriteRequest(
     llm,
     sessionStore: ss,
     sessionId,
+    retrieval: options?.retrieval,
   });
   const systemPrompt = buildSystemPrompt(
     goal,

@@ -3,10 +3,11 @@ import type { LocalLLMAdapter } from '../local-llm/adapter.js';
 import { renderDashboardHTML } from '../display/dashboard-html.js';
 import { APP_VERSION } from '../version.js';
 import { createMCPService } from './service.js';
+import type { RetrievalRuntime } from '../retrieval/runtime.js';
 
-export function createMCPServer(llm: LocalLLMAdapter) {
+export function createMCPServer(llm: LocalLLMAdapter, retrieval?: RetrievalRuntime) {
   const app = new Hono();
-  const service = createMCPService(llm);
+  const service = createMCPService(llm, retrieval);
   const startedAt = Date.now();
 
   app.get('/', (c) => {
@@ -32,6 +33,12 @@ export function createMCPServer(llm: LocalLLMAdapter) {
       version: APP_VERSION,
       localLlm: llm.name,
       mode: llm.name === 'lite' ? 'lite' : 'full',
+      search: {
+        embedder: retrieval?.embedder?.name ?? null,
+        reranker: retrieval?.reranker?.name ?? null,
+        queryRewrite: Boolean(retrieval?.rewriter),
+        indexSummaries: Boolean(retrieval?.summarizer),
+      },
       ...stats,
     });
   });

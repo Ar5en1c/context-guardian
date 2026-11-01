@@ -2,6 +2,7 @@ import './log-search.js';
 import './file-read.js';
 import './grep.js';
 import './summary.js';
+import './search.js';
 import './repo-map.js';
 import './file-tree.js';
 import './symbol-find.js';

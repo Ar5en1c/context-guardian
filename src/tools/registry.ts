@@ -1,6 +1,7 @@
 import type { VectorStore } from '../index/store.js';
 import type { LocalLLMAdapter } from '../local-llm/adapter.js';
 import type { SessionStore } from '../index/session-store.js';
+import type { RetrievalRuntime } from '../retrieval/runtime.js';
 
 export interface ToolDefinition {
   name: string;
@@ -14,6 +15,8 @@ export interface ToolContext {
   llm: LocalLLMAdapter;
   sessionStore?: SessionStore;
   sessionId?: string;
+  /** Query-time retrieval settings. Without it, tools fall back to BM25 plus llm.embed. */
+  retrieval?: RetrievalRuntime;
 }
 
 export type ToolHandler = (args: Record<string, unknown>, ctx: ToolContext) => Promise<string>;

@@ -6,13 +6,15 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprot
 import type { LocalLLMAdapter } from '../local-llm/adapter.js';
 import { APP_VERSION } from '../version.js';
 import { createMCPService } from './service.js';
+import type { RetrievalRuntime } from '../retrieval/runtime.js';
 
 export function createMCPStdioServer(
   llm: LocalLLMAdapter,
   stdin: Readable = process.stdin,
   stdout: Writable = process.stdout,
+  retrieval?: RetrievalRuntime,
 ) {
-  const service = createMCPService(llm);
+  const service = createMCPService(llm, retrieval);
   const server = new Server(
     { name: 'context-guardian', version: APP_VERSION },
     { capabilities: { tools: {} } },

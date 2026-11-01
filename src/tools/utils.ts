@@ -1,3 +1,6 @@
+import { Bm25Index } from '../retrieval/bm25.js';
+import { reciprocalRankFusion } from '../retrieval/fusion.js';
+import { embedderFor } from '../retrieval/indexer.js';
 import type { ToolContext } from './registry.js';
 
 export interface SearchChunk {
@@ -59,6 +62,11 @@ export function scoreTextMatch(query: string, text: string): number {
   return hits / terms.length;
 }
 
+/**
+ * Search persisted session chunks. BM25 over recent rows, fused by reciprocal
+ * rank with embedding similarity when an embedder is available. No
+ * generative model runs here.
+ */
 export async function searchSessionHybrid(
   ctx: ToolContext,
   query: string,
@@ -66,47 +74,53 @@ export async function searchSessionHybrid(
   options: { labelAllowlist?: string[] } = {},
 ): Promise<Array<{ text: string; label: string; source: string; score: number }>> {
   if (!ctx.sessionStore) return [];
+  const pool = Math.max(limit * 3, 30);
+  const allow = options.labelAllowlist && options.labelAllowlist.length > 0
+    ? new Set(options.labelAllowlist)
+    : null;
 
-  const lexical = ctx.sessionStore.searchLike(query, Math.max(limit * 3, 30), ctx.sessionId);
-  const merged = new Map<string, { text: string; label: string; source: string; score: number }>();
-
-  for (const row of lexical) {
-    const key = `${row.label}:${row.text.slice(0, 220)}`;
-    merged.set(key, {
-      text: row.text,
-      label: row.label,
-      source: 'session',
-      score: row.score,
-    });
+  const rows = ctx.sessionStore.getRecentChunks(1500, ctx.sessionId);
+  const keyOf = (row: { label: string; text: string }) => `${row.label}:${row.text.slice(0, 220)}`;
+  const byKey = new Map<string, { text: string; label: string; source: string }>();
+  const bm25 = new Bm25Index();
+  const docKeys: string[] = [];
+  for (const row of rows) {
+    if (allow && !allow.has(row.label)) continue;
+    const key = keyOf(row);
+    if (byKey.has(key)) continue;
+    byKey.set(key, row);
+    docKeys.push(key);
+    bm25.add(`${row.source}\n${row.text}`);
   }
+  const lexical = bm25.search(query, { limit: pool }).map((hit) => docKeys[hit.doc]);
 
-  try {
-    const embedding = (await ctx.llm.embed([query]))[0] || [];
-    if (embedding.length > 0) {
-      const semantic = ctx.sessionStore.searchByEmbedding(embedding, Math.max(limit * 3, 30), ctx.sessionId);
-      for (const row of semantic) {
-        const key = `${row.label}:${row.text.slice(0, 220)}`;
-        const prev = merged.get(key);
-        const blended = row.score * 0.7 + scoreTextMatch(query, row.text) * 0.3;
-        if (!prev || blended > prev.score) {
-          merged.set(key, {
-            text: row.text,
-            label: row.label,
-            source: row.source,
-            score: blended,
+  let semantic: string[] = [];
+  const embedder = embedderFor(ctx);
+  if (embedder) {
+    try {
+      const [embedding] = await embedder.embedQueries([query]);
+      if (embedding && embedding.some((v) => v !== 0)) {
+        semantic = ctx.sessionStore
+          .searchByEmbedding(embedding, pool, ctx.sessionId)
+          .filter((row) => !allow || allow.has(row.label))
+          .map((row) => {
+            const key = keyOf(row);
+            if (!byKey.has(key)) byKey.set(key, { text: row.text, label: row.label, source: row.source });
+            return key;
           });
-        }
       }
+    } catch {
+      // keep lexical-only results
     }
-  } catch {
-    // Keep lexical-only results
   }
 
-  let rows = [...merged.values()];
-  if (options.labelAllowlist && options.labelAllowlist.length > 0) {
-    const allow = new Set(options.labelAllowlist);
-    rows = rows.filter((r) => allow.has(r.label));
-  }
-  rows.sort((a, b) => b.score - a.score);
-  return rows.slice(0, limit);
+  const lists = [{ keys: lexical }];
+  if (semantic.length > 0) lists.push({ keys: semantic });
+  const fused = reciprocalRankFusion(lists, ctx.retrieval?.rrfK ?? 60).slice(0, limit);
+  const top = fused[0]?.score || 1;
+  // Scores are scaled to 0..1 against the best hit for display.
+  return fused.map(({ key, score }) => {
+    const row = byKey.get(key)!;
+    return { text: row.text, label: row.label, source: row.source || 'session', score: score / top };
+  });
 }

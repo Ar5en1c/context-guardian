@@ -7,6 +7,7 @@ import { resolveLocalLLM, type LocalLLMRuntime } from './local-llm/factory.js';
 import { APP_VERSION } from './version.js';
 import { registerAllTools } from './tools/register-all.js';
 import { getTool } from './tools/registry.js';
+import { createRetrievalRuntime, type RetrievalRuntime } from './retrieval/runtime.js';
 
 registerAllTools();
 
@@ -111,10 +112,30 @@ function printRuntimeNotes(runtime: LocalLLMRuntime, localConfig: Config['local_
   }
 }
 
-async function prepareRuntime(runtime: LocalLLMRuntime, localConfig: Config['local_llm']) {
+async function prepareRuntime(runtime: LocalLLMRuntime, localConfig: Config['local_llm'], needsChatModel = true) {
   if (runtime.mode !== 'full' || runtime.requestedBackend !== 'ollama') return;
-  await ensureOllamaModelPulled(localConfig.endpoint, localConfig.model);
+  if (needsChatModel) await ensureOllamaModelPulled(localConfig.endpoint, localConfig.model);
   await ensureOllamaModelPulled(localConfig.endpoint, localConfig.embed_model);
+}
+
+/**
+ * Query-time retrieval settings come from guardian.config.json. The local LLM
+ * runtime only matters here for the default embedder and for the optional
+ * generative features.
+ */
+function buildRetrievalRuntime(runtime: LocalLLMRuntime, localConfig: Config['local_llm'], config: Config = loadConfig()): RetrievalRuntime {
+  const retrieval = createRetrievalRuntime({
+    retrieval: config.retrieval,
+    localLlm: localConfig,
+    llm: runtime.llm,
+    llmAvailable: runtime.mode === 'full' && runtime.configuredBackendAvailable,
+  });
+  for (const note of retrieval.notes) log('info', note);
+  return retrieval;
+}
+
+function needsGenerativeModel(config: Config): boolean {
+  return config.retrieval.index_summaries || config.retrieval.query_rewrite;
 }
 
 function isZeroEmbedding(embedding: number[] | undefined): boolean {
@@ -182,13 +203,15 @@ async function runLocalLLMCheck(opts: LocalLLMOptions, autoPullModels: boolean) 
 async function startMCPServer(opts: LocalLLMOptions & { port?: string; transport?: string }) {
   const { localConfig, runtime } = await resolveRuntimeFromOptions(opts);
   const transport = String(opts.transport || 'http').toLowerCase();
+  const fileConfig = loadConfig();
 
   printRuntimeNotes(runtime, localConfig);
-  await prepareRuntime(runtime, localConfig);
+  await prepareRuntime(runtime, localConfig, needsGenerativeModel(fileConfig));
+  const retrieval = buildRetrievalRuntime(runtime, localConfig, fileConfig);
 
   if (transport === 'stdio') {
     const { createMCPStdioServer } = await import('./mcp/stdio.js');
-    const stdio = createMCPStdioServer(runtime.llm);
+    const stdio = createMCPStdioServer(runtime.llm, process.stdin, process.stdout, retrieval);
     await stdio.start();
     log('info', 'MCP stdio server started');
     log('info', `Mode: ${runtime.mode} (${runtime.activeBackend})`);
@@ -198,7 +221,7 @@ async function startMCPServer(opts: LocalLLMOptions & { port?: string; transport
 
   const { createMCPServer } = await import('./mcp/server.js');
   const { serve } = await import('@hono/node-server');
-  const { app } = createMCPServer(runtime.llm);
+  const { app } = createMCPServer(runtime.llm, retrieval);
   const port = Number(opts.port || '9120');
   serve({ fetch: app.fetch, port }, () => {
     log('info', `MCP server listening on http://localhost:${port}/mcp`);
@@ -244,7 +267,7 @@ addLocalLLMOptions(
   log('info', `Session: ${sessionStore.currentSessionId}`);
 
   const stats = createStats();
-  const app = createProxyServer(config, runtime.llm, stats, sessionStore);
+  const app = createProxyServer(config, runtime.llm, stats, sessionStore, buildRetrievalRuntime(runtime, localConfig, config));
 
   printBanner(config, runtime);
 
@@ -407,7 +430,7 @@ addLocalLLMOptions(
   }
 
   const store = new VectorStore();
-  const ctx = { store, llm: runtime.llm };
+  const ctx = { store, llm: runtime.llm, retrieval: buildRetrievalRuntime(runtime, localConfig) };
   const toolArgs: Record<string, unknown> = {
     path: opts.remote ? undefined : pathArg,
     remote: opts.remote,
@@ -466,11 +489,19 @@ program
         endpoint: 'http://localhost:11434',
         embed_model: 'nomic-embed-text',
       },
+      retrieval: {
+        embedder: { provider: 'auto' },
+        reranker: { provider: 'none' },
+        rrf_k: 60,
+        candidate_pool: 50,
+        index_summaries: false,
+        query_rewrite: false,
+      },
       cloud: {
         openai_base: 'https://api.openai.com/v1',
         anthropic_base: 'https://api.anthropic.com',
       },
-      tools: ['log_search', 'file_read', 'grep', 'summary', 'repo_map', 'file_tree', 'symbol_find', 'git_diff', 'test_failures', 'run_checks'],
+      tools: ['search', 'log_search', 'file_read', 'grep', 'summary', 'repo_map', 'file_tree', 'symbol_find', 'git_diff', 'test_failures', 'run_checks'],
       tool_policy: {
         allow_execution: true,
         allowed_execute_tools: ['run_checks', 'test_failures'],
