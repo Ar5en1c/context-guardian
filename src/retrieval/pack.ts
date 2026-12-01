@@ -1,10 +1,11 @@
 import type { Chunk } from '../index/chunker.js';
 import type { VectorStore } from '../index/store.js';
 import { exactTokens } from '../tokens.js';
-import { hybridSearch } from './hybrid.js';
+import { hybridSearch, type HybridHit } from './hybrid.js';
 import type { Embedder } from './embedders.js';
 import type { Reranker } from './reranker.js';
 import type { QueryRewriter } from './query-rewrite.js';
+import { analyzeQuery, definesAny, isTestPath, isDocPath, scoreMultiplier, wordRegex, type QueryProfile } from './rank-policy.js';
 
 export interface SearchPackRuntime {
   store: VectorStore;
@@ -28,6 +29,18 @@ export interface SearchPackOptions {
   candidates?: number;
   /** Most pieces taken from one file, so one file cannot eat the budget. Default 4. */
   maxPerFile?: number;
+  /**
+   * Old behaviour: keep adding pieces until `maxTokens` is spent, however weak they are.
+   * Default false: stop when relevance drops off, so a precise question gets a short pack.
+   * `maxTokens` is a hard ceiling either way.
+   */
+  fillBudget?: boolean;
+  /** A piece scoring below this fraction of the top hit's BM25 score is dropped (after the first few). Default 0.5. */
+  relevanceCutoff?: number;
+  /** Down-rank tests and docs unless the query asks for them, and boost symbol definitions. Default true. */
+  rankPolicy?: boolean;
+  /** For an identifier lookup, also add up to this many non-test call sites. Default 3. */
+  maxCallSites?: number;
 }
 
 export interface PackCitation {
@@ -56,12 +69,30 @@ export interface SearchPackResult {
   tokensSaved: number;
   savingsPct: number;
   signals: { bm25: boolean; dense: boolean; rerank: boolean; rewritten: boolean };
-  stats: { considered: number; duplicatesDropped: number; budgetDropped: number; latencyMs: number };
+  stats: {
+    considered: number;
+    duplicatesDropped: number;
+    budgetDropped: number;
+    /** Candidates skipped because they scored far below the top hit. */
+    relevanceDropped: number;
+    /** `identifier`: definition plus call sites of a named symbol. `ranked`: the general path. */
+    mode: 'identifier' | 'ranked';
+    latencyMs: number;
+  };
 }
 
 export const MIN_PACK_TOKENS = 200;
 export const DEFAULT_PACK_TOKENS = 4000;
 export const MAX_PACK_TOKENS = 100_000;
+/**
+ * Tuned on 10 hard questions over two repos: natural-language queries have flat BM25 score tails
+ * (most of the top 16 sit at 0.6 to 1.0 of the best), so 0.35 never fires there. 0.5 trims the weak
+ * tail with no loss of gold files or needles; recall starts to fall near 0.65.
+ */
+export const DEFAULT_RELEVANCE_CUTOFF = 0.5;
+/** Pieces always kept before the relevance cutoff can stop the pack. */
+const MIN_PIECES = 3;
+const CALL_SITE_RADIUS = 5;
 
 interface Piece {
   path: string;
@@ -85,10 +116,16 @@ export async function buildSearchPack(runtime: SearchPackRuntime, options: Searc
   const prefix = normalizePrefix(options.pathPrefix);
   const maxPerFile = Math.max(1, options.maxPerFile ?? 4);
   const withSymbols = options.includeSymbols === true;
+  const fillBudget = options.fillBudget === true;
+  const cutoff = Math.min(1, Math.max(0, options.relevanceCutoff ?? DEFAULT_RELEVANCE_CUTOFF));
+  const profile = analyzeQuery(query);
+  const useIdentifierPath = options.rankPolicy !== false && !fillBudget && profile.lookup;
 
   const search = await hybridSearch(runtime.store, query, {
-    limit: options.candidates ?? 40,
-    candidatePool: runtime.candidatePool,
+    // A symbol lookup needs the definition even when the name is common, so cast a wider net.
+    limit: useIdentifierPath ? Math.max(options.candidates ?? 40, 120) : (options.candidates ?? 40),
+    candidatePool: useIdentifierPath ? Math.max(runtime.candidatePool ?? 50, 150) : runtime.candidatePool,
+    adjust: options.rankPolicy === false ? undefined : (chunk) => scoreMultiplier(chunk, profile),
     rrfK: runtime.rrfK,
     embedder: runtime.embedder,
     reranker: runtime.reranker,
@@ -113,16 +150,39 @@ export async function buildSearchPack(runtime: SearchPackRuntime, options: Searc
   let used = 0;
   let duplicatesDropped = 0;
   let budgetDropped = 0;
+  let relevanceDropped = 0;
+  let mode: 'identifier' | 'ranked' = 'ranked';
 
-  search.hits.forEach((hit, i) => {
-    const piece = toPiece(hit.chunk, i + 1);
+  const topScore = search.hits.reduce((best, hit) => Math.max(best, hit.bm25Score ?? 0), 0);
+
+  // Candidates in packing order. The general path keeps the ranker's order; a symbol lookup
+  // replaces it with: definition first, then a few call sites, tests last.
+  let candidates: Array<{ piece: Piece; weak: boolean }> = search.hits.map((hit, i) => {
+    const relevance = topScore > 0
+      ? (hit.bm25Score !== undefined ? hit.bm25Score / topScore : (hit.denseRank !== undefined && hit.denseRank <= 5 ? 1 : 0))
+      : 1;
+    return { piece: toPiece(hit.chunk, i + 1), weak: relevance < cutoff };
+  });
+  if (useIdentifierPath) {
+    const focused = identifierCandidates(search.hits, profile, options.maxCallSites ?? 3);
+    if (focused.length > 0) {
+      candidates = focused.map((piece) => ({ piece, weak: false }));
+      mode = 'identifier';
+    }
+  }
+
+  for (const { piece, weak } of candidates) {
+    if (!fillBudget && weak && selected.length >= MIN_PIECES) {
+      relevanceDropped++;
+      continue;
+    }
     const count = perFile.get(piece.path) ?? 0;
-    if (count >= maxPerFile) return;
+    if (count >= maxPerFile) continue;
 
     const segments = subtract(piece, covered.get(piece.path) ?? []);
     if (segments.length === 0) {
       duplicatesDropped++;
-      return;
+      continue;
     }
     if (segments.length > 1 || segments[0].start !== piece.start || segments[0].end !== piece.end) duplicatesDropped++;
 
@@ -145,7 +205,7 @@ export async function buildSearchPack(runtime: SearchPackRuntime, options: Searc
       markCovered(covered, chosen.path, chosen.start, chosen.end);
       perFile.set(chosen.path, (perFile.get(chosen.path) ?? 0) + 1);
     }
-  });
+  }
 
   const render = (pieces: Piece[]) => {
     const fullFileTokens = fileTokenTotal(runtime.store, pieces);
@@ -172,9 +232,86 @@ export async function buildSearchPack(runtime: SearchPackRuntime, options: Searc
       considered: search.hits.length,
       duplicatesDropped,
       budgetDropped,
+      relevanceDropped,
+      mode,
       latencyMs: Math.round((performance.now() - started) * 10) / 10,
     },
   };
+}
+
+/**
+ * Symbol lookup: the pieces that define the named symbol come first, then a few call sites
+ * trimmed to the lines around the match. Tests and docs only fill in when nothing else matched.
+ * Returns nothing when no candidate holds the identifier, so the general path takes over.
+ */
+function identifierCandidates(hits: HybridHit[], profile: QueryProfile, maxCallSites: number): Piece[] {
+  const matchers = profile.identifiers.map((id) => ({ id, re: wordRegex(id) }));
+  const defs: Piece[] = [];
+  const calls: Piece[] = [];
+  const importOnly: Piece[] = [];
+  const tests: Piece[] = [];
+  const docs: Piece[] = [];
+  const callFiles = new Set<string>();
+
+  hits.forEach((hit, i) => {
+    const text = hit.chunk.text;
+    const present = matchers.filter((m) => m.re.test(text));
+    if (present.length === 0) return;
+    const piece = toPiece(hit.chunk, i + 1);
+    const path = piece.path;
+    if (isTestPath(path) && !profile.wantsTests) {
+      tests.push(windowAround(piece, present.map((m) => m.re), CALL_SITE_RADIUS));
+    } else if (isDocPath(path) && !profile.wantsDocs) {
+      docs.push(windowAround(piece, present.map((m) => m.re), CALL_SITE_RADIUS));
+    } else if (definesAny(text, present.map((m) => m.id))) {
+      defs.push(piece);
+    } else if (!callFiles.has(path)) {
+      callFiles.add(path);
+      const window = windowAround(piece, present.map((m) => m.re), CALL_SITE_RADIUS);
+      // A file that only imports the name tells the reader less than one that calls it.
+      (hasUsage(piece, present.map((m) => m.re)) ? calls : importOnly).push(window);
+    }
+  });
+
+  const picked = [...defs.slice(0, 3), ...[...calls, ...importOnly].slice(0, Math.max(0, maxCallSites))];
+  if (picked.length === 0) picked.push(...tests.slice(0, 2), ...docs.slice(0, 1));
+  else if (profile.wantsTests) picked.push(...tests.slice(0, 2));
+  return picked;
+}
+
+const IMPORT_LINE = /^\s*(?:import\b|export\s*(?:\*|\{)|from\s|\}\s*from\b|(?:const|let|var)\s*\{[^}]*\}\s*=\s*require\b|#include\b|use\s|[\w$]+\s*,?\s*$)/;
+
+function matchLines(piece: Piece, patterns: RegExp[]): number[] {
+  const lines: number[] = [];
+  piece.lines.forEach((line, i) => {
+    if (patterns.some((re) => re.test(line))) lines.push(i);
+  });
+  return lines;
+}
+
+/** True when some match is a real use of the name rather than an import line. */
+function hasUsage(piece: Piece, patterns: RegExp[]): boolean {
+  return matchLines(piece, patterns).some((i) => !IMPORT_LINE.test(piece.lines[i]));
+}
+
+/** Trims a piece to the lines around the first couple of matches, so a call site costs a handful of lines. */
+function windowAround(piece: Piece, patterns: RegExp[], radius: number): Piece {
+  const all = matchLines(piece, patterns);
+  // Centre on real uses; import lines only when there is nothing else.
+  const uses = all.filter((i) => !IMPORT_LINE.test(piece.lines[i]));
+  const hitLines = uses.length > 0 ? uses : all;
+  if (hitLines.length === 0) return piece;
+  const keep = new Set<number>();
+  for (const i of hitLines.slice(0, 2)) {
+    for (let k = Math.max(0, i - radius); k <= Math.min(piece.lines.length - 1, i + radius); k++) keep.add(k);
+  }
+  // Take the one contiguous run that holds the first match.
+  const first = Math.max(0, hitLines[0] - radius);
+  let last = Math.min(piece.lines.length - 1, hitLines[0] + radius);
+  while (keep.has(last + 1)) last++;
+  if (first === 0 && last === piece.lines.length - 1) return piece;
+  const lines = piece.lines.slice(first, last + 1);
+  return { ...piece, start: piece.start + first, end: piece.start + last, lines, tokens: exactTokens(lines.join('\n')) };
 }
 
 function normalizePrefix(prefix: string | undefined): string {
@@ -304,13 +441,20 @@ function fileTokenTotal(store: VectorStore, pieces: Piece[]): number {
   return total;
 }
 
-function outlineFor(store: VectorStore, paths: string[]): string {
+/** Symbols declared inside the cited line ranges only, so the outline stays short and matches the evidence. */
+function outlineFor(store: VectorStore, pieces: Piece[]): string {
+  const byPath = new Map<string, Piece[]>();
+  for (const piece of pieces) byPath.set(piece.path, [...(byPath.get(piece.path) ?? []), piece]);
   const rows: string[] = [];
-  for (const path of paths.slice(0, 6)) {
-    const marks = store.chunksForSource(path)
-      .flatMap((c) => (c.metadata.symbols ? c.metadata.symbols.split(';') : []))
-      .slice(0, 14);
-    if (marks.length > 0) rows.push(`${path}: ${marks.join(', ')}`);
+  for (const [path, cited] of [...byPath].slice(0, 5)) {
+    const marks: string[] = [];
+    for (const chunk of store.chunksForSource(path)) {
+      for (const mark of chunk.metadata.symbols ? chunk.metadata.symbols.split(';') : []) {
+        const line = Number(mark.split('@')[1]);
+        if (Number.isFinite(line) && cited.some((p) => line >= p.start && line <= p.end)) marks.push(mark);
+      }
+    }
+    if (marks.length > 0) rows.push(`${path}: ${[...new Set(marks)].slice(0, 10).join(', ')}`);
   }
   return rows.length > 0 ? `--- symbols ---\n${rows.join('\n')}` : '';
 }
@@ -346,7 +490,7 @@ function finalize(
   ].join('+');
   const head = `search_pack "${ctx.query.length > 80 ? `${ctx.query.slice(0, 77)}...` : ctx.query}" ${signalNames}`;
   const evidence = merged.map((p) => `${headerLine(p, ctx.withSymbols)}\n${p.lines.join('\n')}`).join('\n');
-  const outline = ctx.withSymbols && merged.length > 0 ? outlineFor(ctx.runtime.store, [...new Set(merged.map((p) => p.path))]) : '';
+  const outline = ctx.withSymbols && merged.length > 0 ? outlineFor(ctx.runtime.store, merged) : '';
 
   const full = merged.length > 0 ? ctx.fullFileTokens : 0;
   const compose = (withOutline: boolean, returned: number) => {

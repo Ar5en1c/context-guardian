@@ -1,0 +1,298 @@
+{
+ "tag": "before",
+ "queries": [
+  {
+   "id": "J1",
+   "tokens": 3960,
+   "citations": 13,
+   "fileRecall": 1,
+   "needleRecall": 0.5,
+   "tests": 2,
+   "docs": 5,
+   "cites": [
+    "services/dispatchScoringWiring.ts:35-50",
+    "agent_brain/143_rung2_phase1_server_build_2026_09_24.md:213-226",
+    "services/dispatchScoringWiring.ts:1-14",
+    "services/dispatchScoringDrain.ts:1-21",
+    "agent_brain/142_morning_handoff_2026_09_24.md:56-56",
+    "services/dispatchScoringWiring.ts:167-185",
+    "services/dispatchScoringDrain.test.ts:238-294",
+    "services/dispatchScoringDrain.test.ts:1-31",
+    "services/dispatchScoringDrain.ts:37-59",
+    "agent_brain/143_rung2_phase1_server_build_2026_09_24.md:258-272",
+    "agent_brain/144_session_record_sep23_24_2026.md:84-93",
+    "config/dispatchScoring.ts:1-15",
+    "agent_brain/103_rung2_overnight_ai_scoring_2026_08_26.md:1005-1020"
+   ]
+  },
+  {
+   "id": "J2",
+   "tokens": 3923,
+   "citations": 11,
+   "fileRecall": 1,
+   "needleRecall": 1,
+   "tests": 3,
+   "docs": 2,
+   "cites": [
+    "apply-agent/ApplyAgentPlanSettingsCard.tsx:1-31",
+    "lib/applyAgentEntitlements.ts:37-54",
+    "__tests__/applyAgentEntitlements.test.ts:1-70",
+    "lib/applyAgentLimits.ts:1-55",
+    "config/linkedinAgentLimits.ts:1-28",
+    "lib/linkedinAgentLimits.ts:1-26",
+    "agent_brain/60_apply_agent_execution_task_board_2026_06_23.md:801-808",
+    "__tests__/applyAgentLimits.test.ts:1-24",
+    "hooks/useApplyAgentEntitlement.test.tsx:1-44",
+    ".audit_docs/BRANCH_next-release-saas-foundation.md:135-156",
+    "migrations/20260803120000_free_tier_default_limits_3.sql:1-29"
+   ]
+  },
+  {
+   "id": "J3",
+   "tokens": 3910,
+   "citations": 11,
+   "fileRecall": 1,
+   "needleRecall": 1,
+   "tests": 5,
+   "docs": 1,
+   "cites": [
+    "lib/authRefreshBroker.ts:1-29",
+    "lib/extensionSSO.ts:259-282",
+    "background/index.ts:2842-2876",
+    "services/sessionRefresher.ts:243-274",
+    "__tests__/authRefreshBroker.test.ts:1-65",
+    "messaging/guards.test.ts:110-127",
+    "__tests__/AuthContext.grace.test.tsx:55-81",
+    "__tests__/authRefreshBroker.inactivityAudit.test.ts:6-25",
+    "agent_brain/152_auth_backend_inactivity_audit_2026_10_03.md:18-36",
+    "__tests__/AuthContext.startup.test.tsx:38-49",
+    "lib/extensionSSO.ts:423-453"
+   ]
+  },
+  {
+   "id": "J4",
+   "tokens": 3980,
+   "citations": 13,
+   "fileRecall": 0.3333333333333333,
+   "needleRecall": 1,
+   "tests": 0,
+   "docs": 6,
+   "cites": [
+    "aggregate-ats/index.ts:1-24",
+    "agent_brain/69_aggregator_architecture_and_2026_06_29_overhaul.md:26-39",
+    "aggregate-ats-greenhouse/index.ts:1-28",
+    "aggregator/09_tier1_discovery_and_experience_signals_2026-07-23.md:326-339",
+    "aggregate-ats/index.ts:83-108",
+    "aggregator/06_next_wave_source_expansion_spec_2026-03-20.md:45-95",
+    "aggregate-ats-greenhouse/index.ts:275-293",
+    "aggregator/execution_log.md:10-26",
+    "aggregate-ats-greenhouse/index.ts:238-262",
+    "docs/JOB_AGGREGATION_SETUP.md:367-388",
+    "connectors/smartrecruiters.ts:397-424",
+    "aggregator/01_current_state_research_2026-03-20.md:148-202",
+    "scripts/audit-lever-jd-residue.mjs:1-19"
+   ]
+  },
+  {
+   "id": "J5",
+   "tokens": 3926,
+   "citations": 11,
+   "fileRecall": 1,
+   "needleRecall": 1,
+   "tests": 2,
+   "docs": 3,
+   "cites": [
+    "services/cdpMessageHandler.ts:162-206",
+    "agent_brain/139_choice_questions_answer_from_options_2026_09_23.md:193-209",
+    "agent_brain/139_choice_questions_answer_from_options_2026_09_23.md:615-642",
+    "services/frameOwnerRect.ts:1-22",
+    "services/cdpMessageHandler.frameOffset.test.ts:1-32",
+    "services/cdpMessageHandler.ts:249-283",
+    "services/cdpInteraction.ts:96-126",
+    "services/cdpMessageHandler.frameOffset.test.ts:144-163",
+    "agent_brain/139_choice_questions_answer_from_options_2026_09_23.md:422-436",
+    "utils/frameOwnerMatch.ts:1-29",
+    "services/cdpMessageHandler.ts:232-241"
+   ]
+  },
+  {
+   "id": "H1",
+   "tokens": 3911,
+   "citations": 13,
+   "fileRecall": 1,
+   "needleRecall": 1,
+   "tests": 4,
+   "docs": 0,
+   "cites": [
+    "smart-router/router.ts:1-70",
+    "smart-router/router.test.ts:1-13",
+    "pattern-router/router.ts:1-37",
+    "preset/quick.ts:1-24",
+    "reg-exp-router/router.test.ts:40-148",
+    "src/hono.ts:1-34",
+    "linear-router/router.ts:124-152",
+    "linear-router/router.ts:1-24",
+    "smart-router/index.ts:1-6",
+    "pattern-router/router.test.ts:1-46",
+    "linear-router/router.test.ts:1-26",
+    "src/router.ts:54-103",
+    "reg-exp-router/router.ts:35-53"
+   ]
+  },
+  {
+   "id": "H2",
+   "tokens": 3917,
+   "citations": 11,
+   "fileRecall": 1,
+   "needleRecall": 1,
+   "tests": 4,
+   "docs": 0,
+   "cites": [
+    "cors/index.test.ts:174-206",
+    "cors/index.test.ts:280-316",
+    "cors/index.test.ts:424-456",
+    "cors/index.test.ts:520-532",
+    "cors/index.ts:1-88",
+    "cache/index.ts:201-229",
+    "cors/index.ts:101-146",
+    "cache/index.ts:155-166",
+    "cache/index.ts:51-94",
+    "src/context.ts:499-537",
+    "cache/index.ts:266-316"
+   ]
+  },
+  {
+   "id": "H3",
+   "tokens": 3895,
+   "citations": 8,
+   "fileRecall": 1,
+   "needleRecall": 1,
+   "tests": 3,
+   "docs": 1,
+   "cites": [
+    "utils/body.test.ts:149-314",
+    "utils/body.ts:42-117",
+    "utils/body.ts:218-264",
+    "utils/body.ts:152-190",
+    "src/request.ts:185-245",
+    "src/request.test.ts:513-549",
+    "docs/MIGRATION.md:169-216",
+    "src/hono.test.ts:2347-2352"
+   ]
+  },
+  {
+   "id": "H4",
+   "tokens": 3904,
+   "citations": 10,
+   "fileRecall": 1,
+   "needleRecall": 1,
+   "tests": 7,
+   "docs": 0,
+   "cites": [
+    "src/compose.test.ts:241-279",
+    "src/compose.ts:1-73",
+    "combine/index.test.ts:95-136",
+    "src/compose.test.ts:602-650",
+    "src/compose.test.ts:434-540",
+    "combine/index.ts:110-132",
+    "combine/index.test.ts:183-228",
+    "src/hono.test.ts:1864-1912",
+    "cloudflare-pages/handler.test.ts:163-214",
+    "src/hono-base.ts:210-253"
+   ]
+  },
+  {
+   "id": "H5",
+   "tokens": 3927,
+   "citations": 10,
+   "fileRecall": 0.6666666666666666,
+   "needleRecall": 0.3333333333333333,
+   "tests": 5,
+   "docs": 0,
+   "cites": [
+    "jwt/jwt.ts:22-164",
+    "jwk/jwk.ts:17-28",
+    "jwk/jwk.ts:122-175",
+    "jwt/index.test.ts:276-303",
+    "jwk/jwk.ts:49-80",
+    "jwt/jwt.ts:216-282",
+    "jwt/index.test.ts:416-452",
+    "jwk/index.test.ts:421-450",
+    "jwt/index.test.ts:765-797",
+    "jwt/index.test.ts:692-697"
+   ]
+  }
+ ],
+ "symbols": [
+  {
+   "q": "verifyFrameChain",
+   "tokens": 3953,
+   "foundDef": true,
+   "cites": [
+    "services/cdpMessageHandler.ts:232-283",
+    "agent_brain/139_choice_questions_answer_from_options_2026_09_23.md:615-629",
+    "services/cdpMessageHandler.ts:185-206",
+    "services/queueRemoteController.frameIdentity.test.ts:371-387",
+    "actions/applyTabCommands.test.ts:202-227",
+    "agent_brain/139_choice_questions_answer_from_options_2026_09_23.md:643-659",
+    "services/frameJobContext.test.ts:99-118",
+    "services/cdpDriver.ts:421-451",
+    "services/masterProfileResolver.swr.test.ts:23-46",
+    "__tests__/databaseContactPromotion.test.ts:23-63",
+    "test/fakeProfileStoreDb.ts:209-228",
+    "__tests__/useResumeAutoFillSkills.test.ts:50-76"
+   ]
+  },
+  {
+   "q": "DRAIN_CANDIDATE_LIMIT",
+   "tokens": 3940,
+   "foundDef": true,
+   "cites": [
+    "services/dispatchScoringDrain.ts:37-59",
+    "services/dispatchScoringDrain.ts:258-282",
+    "services/dispatchScoringDrain.test.ts:125-147",
+    "services/dispatchScoringDrain.test.ts:1-53",
+    "services/dispatchScoringDrain.ts:195-227",
+    "services/dispatchScoringWiring.ts:118-143",
+    "services/dispatchScoringDrain.ts:97-122",
+    "services/dispatchScoringDrain.test.ts:314-337",
+    "messaging/linkedinAgentActivity.ts:120-148",
+    "get-dispatch-candidates/candidates.ts:1-28",
+    "services/dispatchScoringWiring.test.ts:115-137",
+    "scripts/sprint1-browser-boundaries.mjs:43-45"
+   ]
+  },
+  {
+   "q": "convertFormDataToBodyData",
+   "tokens": 3926,
+   "foundDef": true,
+   "cites": [
+    "utils/body.ts:118-264",
+    "src/request.test.ts:440-472",
+    "validator/validator.ts:88-129",
+    "utils/body.test.ts:230-271",
+    "utils/body.test.ts:1-98",
+    "utils/body.test.ts:149-193",
+    "src/request.ts:294-337",
+    "method-override/index.test.ts:35-61",
+    "validator/validator.test.ts:414-445"
+   ]
+  },
+  {
+   "q": "JwtTokenExpired",
+   "tokens": 3896,
+   "foundDef": true,
+   "cites": [
+    "jwt/jwt.test.ts:274-381",
+    "jwt/types.ts:1-70",
+    "jwt/jwt.test.ts:1-50",
+    "jwt/jwt.ts:104-176",
+    "jwt/jwt.ts:1-43",
+    "jwt/types.ts:93-156",
+    "jwt/jwt.ts:283-310",
+    "jwt/index.test.ts:820-849",
+    "jwt/index.test.ts:692-725"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+[
+ {"id":"S1","repo":"JAT","q":"verifyFrameChain","terms":["verifyFrameChain"],"gold":[{"file":"JobTracker-new/browser-extension/src/background/services/cdpMessageHandler.ts","needle":"async function verifyFrameChain"}]},
+ {"id":"S2","repo":"JAT","q":"DRAIN_CANDIDATE_LIMIT","terms":["DRAIN_CANDIDATE_LIMIT"],"gold":[{"file":"JobTracker-new/browser-extension/src/background/services/dispatchScoringDrain.ts","needle":"export const DRAIN_CANDIDATE_LIMIT = 12"}]},
+ {"id":"S3","repo":"hono","q":"convertFormDataToBodyData","terms":["convertFormDataToBodyData"],"gold":[{"file":"src/utils/body.ts","needle":"convertFormDataToBodyData"}]},
+ {"id":"S4","repo":"hono","q":"JwtTokenExpired","terms":["JwtTokenExpired"],"gold":[{"file":"src/utils/jwt/types.ts","needle":"class JwtTokenExpired"}]}
+]

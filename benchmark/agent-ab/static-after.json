@@ -1,0 +1,260 @@
+{
+ "tag": "after",
+ "queries": [
+  {
+   "id": "J1",
+   "tokens": 3935,
+   "citations": 12,
+   "fileRecall": 1,
+   "needleRecall": 1,
+   "tests": 0,
+   "docs": 0,
+   "cites": [
+    "services/dispatchScoringWiring.ts:1-50",
+    "services/dispatchScoringDrain.ts:195-227",
+    "services/dispatchScoringDrain.ts:1-21",
+    "services/dispatchScoringWiring.ts:167-185",
+    "services/dispatchScoringDrain.ts:37-59",
+    "config/dispatchScoring.ts:1-15",
+    "services/matchScoringCore.ts:2233-2260",
+    "services/dispatchScoringDrain.ts:258-282",
+    "background/index.ts:372-399",
+    "services/matchScoringCore.ts:1-21",
+    "services/dispatchScoringProfile.ts:1-21",
+    "adapters/ashby.ts:5580-5601"
+   ],
+   "mode": "ranked",
+   "relDropped": 1
+  },
+  {
+   "id": "J2",
+   "tokens": 3916,
+   "citations": 11,
+   "fileRecall": 1,
+   "needleRecall": 1,
+   "tests": 0,
+   "docs": 0,
+   "cites": [
+    "apply-agent/ApplyAgentPlanSettingsCard.tsx:1-31",
+    "lib/applyAgentEntitlements.ts:1-82",
+    "lib/applyAgentLimits.ts:1-66",
+    "config/linkedinAgentLimits.ts:1-28",
+    "lib/linkedinAgentLimits.ts:1-26",
+    "migrations/20260803120000_free_tier_default_limits_3.sql:1-29",
+    "hooks/useApplyAgentEntitlement.ts:1-25",
+    "pages/Dashboard.tsx:1-37",
+    "hooks/useApplyAgentEntitlement.ts:52-87",
+    "migrations/20260623164351_apply_agent_durable_state.sql:29-55",
+    "apply-agent/DailyLimitUpgradePrompt.tsx:19-30"
+   ],
+   "mode": "ranked",
+   "relDropped": 16
+  },
+  {
+   "id": "J3",
+   "tokens": 3947,
+   "citations": 11,
+   "fileRecall": 1,
+   "needleRecall": 1,
+   "tests": 0,
+   "docs": 0,
+   "cites": [
+    "lib/authRefreshBroker.ts:1-29",
+    "lib/authRefreshBroker.ts:82-109",
+    "lib/extensionSSO.ts:259-282",
+    "lib/extensionSSO.ts:369-453",
+    "background/index.ts:2842-2876",
+    "services/sessionRefresher.ts:243-274",
+    "lib/supabase.ts:30-68",
+    "supabase/webAppSession.ts:1-43",
+    "background/index.ts:194-220",
+    "services/webAppSessionProbe.ts:1-34",
+    "supabase/refreshRouting.ts:1-8"
+   ],
+   "mode": "ranked",
+   "relDropped": 0
+  },
+  {
+   "id": "J4",
+   "tokens": 3975,
+   "citations": 13,
+   "fileRecall": 0.3333333333333333,
+   "needleRecall": 1,
+   "tests": 0,
+   "docs": 0,
+   "cites": [
+    "aggregate-ats/index.ts:83-108",
+    "connectors/smartrecruiters.ts:397-424",
+    "aggregate-ats/index.ts:1-24",
+    "connectors/ycJobs.ts:106-136",
+    "aggregate-ats-greenhouse/index.ts:1-28",
+    "answer-eval/build-manifest.mjs:26-58",
+    "aggregate-ats-greenhouse/index.ts:275-293",
+    "aggregate-ats-smartrecruiters/index.ts:182-211",
+    "validate-company-sources/index.ts:315-345",
+    "utils/supabaseOps.ts:21-56",
+    "aggregate-ats-greenhouse/index.ts:238-262",
+    "scripts/audit-lever-jd-residue.mjs:1-24",
+    "scripts/backfill-lever-jd.mjs:1-8"
+   ],
+   "mode": "ranked",
+   "relDropped": 12
+  },
+  {
+   "id": "J5",
+   "tokens": 2612,
+   "citations": 7,
+   "fileRecall": 1,
+   "needleRecall": 1,
+   "tests": 0,
+   "docs": 0,
+   "cites": [
+    "services/cdpMessageHandler.ts:162-206",
+    "services/frameOwnerRect.ts:1-22",
+    "services/cdpMessageHandler.ts:232-283",
+    "services/cdpInteraction.ts:96-126",
+    "utils/frameOwnerMatch.ts:1-29",
+    "messaging/messageTypes.ts:182-205",
+    "services/cdpDriver.ts:649-671"
+   ],
+   "mode": "ranked",
+   "relDropped": 31
+  },
+  {
+   "id": "H1",
+   "tokens": 869,
+   "citations": 2,
+   "fileRecall": 1,
+   "needleRecall": 1,
+   "tests": 0,
+   "docs": 0,
+   "cites": [
+    "smart-router/router.ts:1-70",
+    "src/router.ts:54-103"
+   ],
+   "mode": "ranked",
+   "relDropped": 37
+  },
+  {
+   "id": "H2",
+   "tokens": 3954,
+   "citations": 11,
+   "fileRecall": 1,
+   "needleRecall": 1,
+   "tests": 0,
+   "docs": 0,
+   "cites": [
+    "cors/index.ts:1-88",
+    "src/context.ts:499-537",
+    "cache/index.ts:201-229",
+    "cors/index.ts:101-146",
+    "cache/index.ts:155-166",
+    "cache/index.ts:51-94",
+    "secure-headers/secure-headers.ts:182-223",
+    "cache/index.ts:266-324",
+    "timing/timing.ts:76-133",
+    "src/index.ts:1-36",
+    "utils/headers.ts:208-226"
+   ],
+   "mode": "ranked",
+   "relDropped": 12
+  },
+  {
+   "id": "H3",
+   "tokens": 2116,
+   "citations": 5,
+   "fileRecall": 1,
+   "needleRecall": 1,
+   "tests": 0,
+   "docs": 0,
+   "cites": [
+    "utils/body.ts:42-117",
+    "utils/body.ts:152-190",
+    "utils/body.ts:218-264",
+    "src/request.ts:185-245",
+    "method-override/index.ts:75-105"
+   ],
+   "mode": "ranked",
+   "relDropped": 33
+  },
+  {
+   "id": "H4",
+   "tokens": 1981,
+   "citations": 5,
+   "fileRecall": 1,
+   "needleRecall": 1,
+   "tests": 0,
+   "docs": 0,
+   "cites": [
+    "src/compose.ts:1-73",
+    "src/hono-base.ts:210-253",
+    "body-limit/index.ts:1-66",
+    "combine/index.ts:110-132",
+    "hooks/index.ts:245-289"
+   ],
+   "mode": "ranked",
+   "relDropped": 33
+  },
+  {
+   "id": "H5",
+   "tokens": 3867,
+   "citations": 6,
+   "fileRecall": 1,
+   "needleRecall": 0.3333333333333333,
+   "tests": 0,
+   "docs": 0,
+   "cites": [
+    "jwt/jwt.ts:177-310",
+    "jwt/jwt.ts:22-164",
+    "jwk/jwk.ts:17-28",
+    "jwk/jwk.ts:49-175",
+    "jwt/types.ts:49-92",
+    "bearer-auth/index.ts:195-219"
+   ],
+   "mode": "ranked",
+   "relDropped": 18
+  }
+ ],
+ "symbols": [
+  {
+   "q": "verifyFrameChain",
+   "tokens": 513,
+   "foundDef": true,
+   "cites": [
+    "services/cdpMessageHandler.ts:232-237",
+    "services/cdpMessageHandler.ts:249-283"
+   ],
+   "mode": "identifier"
+  },
+  {
+   "q": "DRAIN_CANDIDATE_LIMIT",
+   "tokens": 508,
+   "foundDef": true,
+   "cites": [
+    "services/dispatchScoringDrain.ts:37-59",
+    "services/dispatchScoringDrain.ts:258-265"
+   ],
+   "mode": "identifier"
+  },
+  {
+   "q": "convertFormDataToBodyData",
+   "tokens": 414,
+   "foundDef": true,
+   "cites": [
+    "utils/body.ts:152-190",
+    "utils/body.ts:126-136"
+   ],
+   "mode": "identifier"
+  },
+  {
+   "q": "JwtTokenExpired",
+   "tokens": 451,
+   "foundDef": true,
+   "cites": [
+    "jwt/types.ts:1-48",
+    "jwt/jwt.ts:147-157"
+   ],
+   "mode": "identifier"
+  }
+ ]
+}

@@ -44,8 +44,9 @@ describe('search_pack: token budget', () => {
 
   it('fills a larger budget with more evidence than a smaller one', async () => {
     const { store } = await syncedProject(corpus);
-    const small = await buildSearchPack({ store }, { query: 'invoice step payload', maxTokens: 400 });
-    const large = await buildSearchPack({ store }, { query: 'invoice step payload', maxTokens: 4000 });
+    const small = await buildSearchPack({ store }, { query: 'invoice step payload', maxTokens: 400, fillBudget: true });
+    // fillBudget keeps the old "spend the whole budget" behaviour. The default now stops when relevance drops off.
+    const large = await buildSearchPack({ store }, { query: 'invoice step payload', maxTokens: 4000, fillBudget: true });
     expect(large.citations.length).toBeGreaterThan(small.citations.length);
     expect(large.tokensReturned).toBeGreaterThan(small.tokensReturned);
   });
@@ -236,7 +237,7 @@ describe('MCP tools: sync_workspace then search_pack', () => {
     const names = service.getToolsPayload().map((t) => t.name);
     expect(names).toEqual(expect.arrayContaining(['sync_workspace', 'search_pack']));
     const packSchema = service.getToolsPayload().find((t) => t.name === 'search_pack')!.inputSchema;
-    expect(Object.keys(packSchema.properties)).toEqual(['query', 'maxTokens', 'pathPrefix', 'includeSymbols']);
+    expect(Object.keys(packSchema.properties)).toEqual(['query', 'maxTokens', 'pathPrefix', 'includeSymbols', 'path', 'autoSync', 'cacheDir', 'fillBudget']);
     expect(packSchema.required).toEqual(['query']);
 
     const synced = await service.executeToolCall('sync_workspace', { path: p.root });

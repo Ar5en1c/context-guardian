@@ -120,9 +120,16 @@ const storeLocks = new WeakMap<VectorStore, Promise<unknown>>();
 const storeRoots = new WeakMap<VectorStore, string>();
 const storeWorkspaceSources = new WeakMap<VectorStore, Set<string>>();
 
+interface StoreSyncInfo {
+  root: string;
+  options: Omit<SyncOptions, 'store' | 'full'>;
+  finishedAt: number;
+}
+const storeSyncInfo = new WeakMap<VectorStore, StoreSyncInfo>();
+
 const FORBIDDEN_SYSTEM_ROOTS = new Set(['/etc', '/usr', '/var', '/bin', '/sbin', '/System', '/Library', '/Applications', '/private/etc', '/private/var']);
 
-function isForbiddenWorkspaceRoot(resolvedPath: string): string | undefined {
+export function isForbiddenWorkspaceRoot(resolvedPath: string): string | undefined {
   const parsed = parse(resolvedPath);
   if (parsed.root === resolvedPath) return 'Refusing to sync filesystem root';
   const home = resolve(homedir());
@@ -140,6 +147,66 @@ export function syncWorkspace(options: SyncOptions): Promise<SyncReport> {
   locks.set(key, run);
   storeLocks.set(options.store, run);
   return run;
+}
+
+/** The workspace this store was last synced from, if any. */
+export function syncedRootOf(store: VectorStore): string | undefined {
+  return storeSyncInfo.get(store)?.root;
+}
+
+export interface EnsureFreshOptions {
+  /** Sync this folder instead of the one the store already knows. */
+  path?: string;
+  /** Cache folder for a sync started here. Defaults to the one the last sync used. */
+  cacheDir?: string;
+  embedder?: Embedder;
+  retrieval?: RetrievalRuntime;
+  /** Skip the sync when the last one finished this recently. Default 500. */
+  debounceMs?: number;
+}
+
+export const AUTO_SYNC_DEBOUNCE_MS = 500;
+
+/**
+ * Brings the index up to date before a query. Incremental, so with nothing changed it is a
+ * stat pass (tens of milliseconds). Returns undefined when there is no known workspace to sync
+ * or the last sync was too recent to repeat.
+ */
+export async function ensureWorkspaceFresh(store: VectorStore, options: EnsureFreshOptions = {}): Promise<SyncReport | undefined> {
+  const known = storeSyncInfo.get(store);
+  const root = options.path ? resolve(options.path) : known?.root;
+  if (!root) return undefined;
+  const sameRoot = known !== undefined && known.root === root;
+  const debounce = options.debounceMs ?? AUTO_SYNC_DEBOUNCE_MS;
+  if (sameRoot && Date.now() - known.finishedAt < debounce) return undefined;
+  return syncWorkspace({
+    ...(sameRoot ? known.options : {}),
+    root,
+    store,
+    embedder: options.embedder ?? (sameRoot ? known.options.embedder : undefined),
+    retrieval: options.retrieval ?? (sameRoot ? known.options.retrieval : undefined),
+    cacheDir: options.cacheDir ?? (sameRoot ? known.options.cacheDir : undefined),
+  });
+}
+
+/**
+ * Checks a cacheDir that came from a tool call (so from an agent). It must be a new or empty
+ * folder or an existing context-guardian cache, never a system folder or a folder with other files in it.
+ */
+export async function checkCacheDirArg(raw: string): Promise<string> {
+  const dir = resolve(raw);
+  const real = await realpath(dir).catch(() => dir);
+  const forbidden = isForbiddenWorkspaceRoot(dir) ?? isForbiddenWorkspaceRoot(real);
+  if (forbidden) throw new Error(`cacheDir refused: ${forbidden.replace(/^Refusing to sync /, '')}`);
+  const info = await lstat(dir).catch(() => undefined);
+  if (info) {
+    if (!info.isDirectory()) throw new Error(`cacheDir is not a directory: ${dir}`);
+    const entries = await readdir(dir);
+    if (entries.length > 0 && !entries.includes(MANIFEST_FILE)) {
+      throw new Error(`cacheDir must be a new or empty folder, or an existing context-guardian cache: ${dir}`);
+    }
+  }
+  return dir;
 }
 
 async function runSync(options: SyncOptions): Promise<SyncReport> {
@@ -457,6 +524,9 @@ async function runSync(options: SyncOptions): Promise<SyncReport> {
   } catch (err) {
     warnings.push(`Could not save sync state: ${err instanceof Error ? err.message : String(err)}`);
   }
+
+  const { store: _store, full: _full, ...rememberedOptions } = options;
+  storeSyncInfo.set(store, { root, options: rememberedOptions, finishedAt: Date.now() });
 
   const total = performance.now() - started;
   return {

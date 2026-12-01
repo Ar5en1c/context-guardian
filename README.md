@@ -29,14 +29,16 @@ With nothing installed, you get BM25 search. If Ollama is running, the default s
 # Zero-config start
 npx context-guardian-mcp
 
-# Local stdio mode for process-spawned MCP clients
+# Local stdio mode: the command your agent's config launches (Claude Code, Cursor, Codex, .mcp.json)
 npx context-guardian-mcp stdio
 
 # Add to your agent's MCP config:
 #   URL: http://localhost:9120/mcp
 ```
 
-That starts the MCP server on `http://localhost:9120/mcp`.
+The zero-config command starts the MCP server over **HTTP** on `http://localhost:9120/mcp`.
+
+**`mcp` is HTTP, `stdio` is stdio.** If your client spawns the server itself (a `command` plus `args` entry in `.mcp.json` or `claude mcp add`), the command must be `context-guardian stdio`. Pointing such a client at `context-guardian mcp` makes it wait for a stdio handshake that never comes and it times out after about 30 seconds. The HTTP server prints a warning when it notices stdin is not a terminal.
 
 If Ollama answers at `http://localhost:11434`, search adds embeddings from `nomic-embed-text`. If it doesn't, the server still starts and search uses BM25 only.
 
@@ -51,8 +53,10 @@ Then ask your agent to call `sync_workspace` once and `search_pack` for each que
 ## Keeping the index current: sync_workspace
 
 ```
-sync_workspace { path?, full? }
+sync_workspace { path?, full?, cacheDir? }
 ```
+
+`cacheDir` moves the sync state (and the embedding cache) out of `<path>/.context-guardian`. Use it for read-only checkouts and for repos you do not want to touch. It must be a new or empty folder, or an existing context-guardian cache; system folders are refused.
 
 The first call indexes the project. Later calls compare the folder with what was indexed and touch only the difference.
 
@@ -89,7 +93,7 @@ An edit costs about 30 ms more with Gitleaks, which starts one process per sync.
 ## One call instead of a round of file reads: search_pack
 
 ```
-search_pack { query, maxTokens?, pathPrefix?, includeSymbols? }
+search_pack { query, maxTokens?, pathPrefix?, includeSymbols?, path?, autoSync?, cacheDir?, fillBudget? }
 ```
 
 | Argument | Meaning |
@@ -97,29 +101,36 @@ search_pack { query, maxTokens?, pathPrefix?, includeSymbols? }
 | `query` | What you are looking for, in plain words or identifiers |
 | `maxTokens` | Hard ceiling for the whole reply, from 200 to 100,000. Default 4,000 |
 | `pathPrefix` | Only files whose path starts with this, for example `src/auth` |
-| `includeSymbols` | Label each block with its function or class and add a symbol outline of the cited files |
+| `includeSymbols` | Label each block with its function or class and add a symbol outline of the symbols declared inside the cited lines |
+| `path` | Folder to index and search when `sync_workspace` has not run in this session |
+| `autoSync` | Re-sync before searching so edits are never missed. Default true; `false` searches the index as it is |
+| `cacheDir` | With `path`: where to keep the sync state, outside the project if you want it untouched |
+| `fillBudget` | Spend all of `maxTokens` on every candidate, the earlier behaviour. Default false |
 
 What happens in the call:
 
-1. Search runs BM25 over chunk text and file path. With an embedder it is fused with embedding similarity by reciprocal rank fusion, and a reranker can reorder the head if you configured one.
-2. Ranked chunks are checked against the line ranges already chosen. Overlaps are cut away, and touching ranges in the same file are merged into one block. No line appears twice. One file contributes at most four blocks.
-3. Blocks are packed in rank order until `maxTokens` is used up. A block that does not fit whole is shortened at a blank line or a declaration, never in the middle of a line.
-4. Chunks from `sync_workspace` are cut at function, class and heading starts (through ast-grep for JavaScript and TypeScript, simple patterns for Python, Go, Rust and others), so most blocks are whole units.
+1. If the store already knows its workspace (from `sync_workspace`, or `path` on this call), an incremental sync runs first. With nothing changed that is a stat pass: about 35 ms on a 3,000 chunk repo and about 110 ms on 49,000 chunks. A sync that finished less than 500 ms ago is not repeated.
+2. Search runs BM25 over chunk text and file path. With an embedder it is fused with embedding similarity by reciprocal rank fusion, and a reranker can reorder the head if you configured one. Before ranking, scores are adjusted by a small policy: test files (`*.test.*`, `*.spec.*`, `__tests__/`, `test/`, `tests/`, `fixtures/`) count 0.35x and markdown or `docs/` files count 0.45x unless the query mentions tests (`test`, `spec`, `mock`, `fixture`, `vitest`, `jest`, `assert`) or docs (`doc`, `readme`, `markdown`, `guide`, `changelog`); a chunk that declares a symbol the query names (`export function`, `class`, `const`, `type`, `def`, `func`, `struct` and so on) counts 1.35x.
+3. A query that is only identifiers (`verifyFrameChain`, `where is DRAIN_CANDIDATE_LIMIT defined`) is a symbol lookup. The pack holds the definition plus up to three non-test call sites trimmed to the lines around the use, usually 400 to 1,000 tokens. If the name is not in the index the normal path runs.
+4. Ranked chunks are checked against the line ranges already chosen. Overlaps are cut away, and touching ranges in the same file are merged into one block. No line appears twice. One file contributes at most four blocks.
+5. Blocks are packed in rank order. After the first three, a block scoring under half of the best BM25 score is skipped, so a precise question gets a short pack. `maxTokens` stays a hard ceiling. A block that does not fit whole is shortened at a blank line or a declaration, never in the middle of a line.
+6. Chunks from `sync_workspace` are cut at function, class and heading starts (through ast-grep for JavaScript and TypeScript, simple patterns for Python, Go, Rust and others), so most blocks are whole units.
 
 The reply is plain text. Each block starts with its citation, and the last line is the telemetry:
 
 ```
 search_pack "set cors allow origin headers and answer preflight requests" bm25
-=== src/middleware/cors/index.test.ts:174-206 ===
-  it('Preflight handles a large Access-Control-Request-Headers value', async () => {
-  ...
-=== src/middleware/cors/index.ts:24-46 ===
+=== src/middleware/cors/index.ts:24-100 (function cors) ===
 /**
  * CORS Middleware for Hono.
  ...
+ */
+export const cors = (options?: CORSOptions): MiddlewareHandler => {
+  const opts = {
+  ...
 --- symbols ---
-src/middleware/cors/index.ts: type CORSOptions@9, function cors@63, function set@101
-[pack] citations=3 tokensReturned=888 fullFileTokens=5503 tokensSaved=4615 savingsPct=83.9 maxTokens=900
+src/middleware/cors/index.ts: function cors@63
+[pack] citations=1 tokensReturned=859 fullFileTokens=1344 tokensSaved=485 savingsPct=36.1 maxTokens=900
 ```
 
 `tokensReturned` is counted on the rendered reply (telemetry line included) and never exceeds `maxTokens`. `fullFileTokens` is what it would cost to read each cited file in full. `tokensSaved` and `savingsPct` compare the two. That is a stand-in for the reads an agent would otherwise do. It is not a trace of a real agent session. For a tiny file the pack can cost more than the file, and then `tokensSaved` is 0. Tokens are counted with an OpenAI tokenizer, so counts for other models will differ a little.
@@ -312,6 +323,38 @@ Two benchmarks live in this repo. Both ran on 2026-12-01 at version 0.4.0 on an 
 
 `npm run bench:sync` measures `sync_workspace` and `search_pack` on cloned repositories. Its numbers are in the sections above, and the full tables are in [benchmark/sync-pack/results/RESULTS.md](benchmark/sync-pack/results/RESULTS.md). The questions are in [benchmark/sync-pack/queries.ts](benchmark/sync-pack/queries.ts). Run it on your own repo with `npm run bench:sync -- --repo name=/path/to/repo` after adding questions for it.
 
+### Real agent runs against plain grep and Read
+
+I ran Claude Haiku through Claude Code on 10 hard questions (5 on a 49,000 chunk app repo, 5 on hono at 2,975 chunks). Each question ran twice per setup, so every row is the mean of 10 runs. The agent got Read, Grep and Glob. The two search_pack setups also got `sync_workspace` and `search_pack` and were told to use them first. "Before" is the 0.4.0 build, "after" is this branch. All runs were BM25 only. Gold files and needle lines were picked by hand with `rg` before looking at any tool output. Tool-result tokens are counted with the OpenAI-family tokenizer.
+
+| Repo | Setup | Turns | Tool-result tokens | Cost | Wall | Gold files named |
+|---|---|---|---|---|---|---|
+| App repo | grep and Read | 9.0 | 10,807 | $0.0097 | 18.4 s | 1.00 |
+| App repo | search_pack before | 6.9 | 5,720 | $0.0074 | 34.8 s | 1.00 |
+| App repo | search_pack after | 6.4 | 5,911 | $0.0072 | 33.2 s | 1.00 |
+| hono | grep and Read | 4.0 | 2,682 | $0.0045 | 8.2 s | 0.90 |
+| hono | search_pack before | 5.3 | 4,415 | $0.0058 | 9.7 s | 0.87 |
+| hono | search_pack after | 5.1 | 2,950 | $0.0055 | 9.8 s | 0.95 |
+
+What this says: on the large repo it still wins clearly (about 45% fewer tool-result tokens and 26% lower cost than grep and Read), but the change did not move that number. On hono the pack shrank from about 3,800 to about 2,500 tokens and the total tool-result tokens dropped by a third, which gets it to near parity on tokens. It still costs about 20% more than grep and Read there and takes about one more turn, because the agent spends a turn loading the tool, one on `sync_workspace` and one on the search. It does not beat grep on a small clean repo.
+
+Limits: one cheap model, 20 runs per setup, and gold labels I wrote myself. A single run flipping changes a coverage mean by 0.05 to 0.10. Wall time on the large repo includes the first index of 49,000 chunks.
+
+Static check without an agent, same 10 questions plus 4 exact-symbol lookups (`npm run bench:sync` style, BM25, 4,000 token budget):
+
+| | Before | After |
+|---|---|---|
+| Mean tokens returned, app repo | 3,940 | 3,677 |
+| Mean tokens returned, hono | 3,911 | 2,557 |
+| Test-file citations (of 111) | 35 | 0 |
+| Doc citations (of 111) | 18 | 0 |
+| Exact-symbol lookups, tokens returned | 3,896 to 3,953 | 414 to 513 |
+| Exact-symbol lookups, definition found | 4 of 4 | 4 of 4 |
+
+Still weak: a prose question with no identifier in it, such as how the Greenhouse aggregator detects duplicates, can still miss the shared helper file, because BM25 only counts words. The same question asked with `upsertJobSmart` in it finds the definition and call sites in about 770 tokens. The relevance cutoff (0.5) was picked on these 10 questions, and recall started to fall near 0.65, so treat it as tuned on a small set.
+
+Method, scripts and the raw per-run results are in [benchmark/agent-ab](benchmark/agent-ab).
+
 `npm run bench:oss` (or `bench:oss:quick`, which runs 3 scenarios once) is a synthetic mixed-context benchmark. Treat it as a smoke test. It says little about search quality, for these reasons:
 
 - Its "full mode" arm uses a deterministic stand-in instead of a real model, so full and lite mode score the same.
@@ -344,8 +387,8 @@ Notes on both are in [COMPETITIVE_ANALYSIS.md](COMPETITIVE_ANALYSIS.md). The pla
 ```bash
 context-guardian                # Start MCP server on :9120
 context-guardian start          # Start proxy server (port 9119)
-context-guardian mcp            # Start MCP server (port 9120)
-context-guardian stdio          # Start MCP server over stdio
+context-guardian mcp            # MCP server over HTTP (port 9120). Not for spawned clients
+context-guardian stdio          # MCP server over stdio. Use this in .mcp.json and claude mcp add
 context-guardian import-repo    # Import a local or remote repository via Repomix, then preview it
 context-guardian sync           # Index or update the current folder (only changes are re-read)
 context-guardian doctor         # Check the setup and print MCP config snippets

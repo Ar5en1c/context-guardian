@@ -219,6 +219,10 @@ async function startMCPServer(opts: LocalLLMOptions & { port?: string; transport
     return;
   }
 
+  if (!process.stdin.isTTY) {
+    // A client that spawns this process and waits for a stdio handshake would hang until it times out.
+    log('warn', 'Starting the HTTP MCP server, but stdin is not a terminal. If a client launched this command and expects stdio, it will time out: use `context-guardian stdio` (or `--transport stdio`) in its config.');
+  }
   const { createMCPServer } = await import('./mcp/server.js');
   const { serve } = await import('@hono/node-server');
   const { app } = createMCPServer(runtime.llm, retrieval);
@@ -515,7 +519,7 @@ program
 addLocalLLMOptions(
   program
     .command('mcp')
-    .description('Start as an MCP server, exposing Context Guardian retrieval tools')
+    .description('Start an MCP server over HTTP on a port (default 9120). Clients that launch the server themselves (Claude Code, Cursor, Codex, .mcp.json) need `context-guardian stdio` instead')
     .option('-p, --port <number>', 'MCP server port', '9120')
     .option('--transport <transport>', 'MCP transport: http or stdio', 'http'),
 ).action(startMCPServer);
@@ -523,7 +527,7 @@ addLocalLLMOptions(
 addLocalLLMOptions(
   program
     .command('stdio')
-    .description('Start as an MCP stdio server for local process-spawned clients'),
+    .description('Start an MCP server on stdin/stdout. Use this command in .mcp.json, `claude mcp add` and other configs where the client spawns the process'),
 ).action(async (opts) => {
   await startMCPServer({ ...opts, transport: 'stdio' });
 });

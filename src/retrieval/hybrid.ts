@@ -17,6 +17,12 @@ export interface HybridSearchOptions {
   rewriter?: QueryRewriter;
   includeSummaries?: boolean;
   filter?: (chunk: Chunk, kind: EntryKind) => boolean;
+  /**
+   * Multiplier on each candidate's raw BM25 and dense score, applied before ranking
+   * (for example to down-rank tests). 1 leaves a chunk alone. Candidates are fetched
+   * 3x wider so a penalised chunk can fall out and a boosted one can climb in.
+   */
+  adjust?: (chunk: Chunk) => number;
 }
 
 export interface HybridHit {
@@ -26,6 +32,8 @@ export interface HybridHit {
   bm25Rank?: number;
   denseRank?: number;
   rerankScore?: number;
+  /** Raw BM25 score after `adjust`, when BM25 ranked this chunk. Comparable across hits of one query. */
+  bm25Score?: number;
 }
 
 export interface HybridSearchResult {
@@ -55,20 +63,32 @@ export async function hybridSearch(store: VectorStore, rawQuery: string, options
     query = expanded;
   }
 
-  const bm25 = store.bm25Search(query, pool, accept);
+  const widen = options.adjust ? 3 : 1;
+  const adjustHits = (raw: Array<{ index: number; score: number }>) => {
+    if (!options.adjust) return raw;
+    const adjusted: Array<{ index: number; score: number }> = [];
+    for (const hit of raw) {
+      const entry = store.entryAt(hit.index);
+      if (entry) adjusted.push({ index: hit.index, score: hit.score * options.adjust(entry.chunk) });
+    }
+    return adjusted.sort((a, b) => b.score - a.score || a.index - b.index).slice(0, pool);
+  };
+
+  const bm25 = adjustHits(store.bm25Search(query, pool * widen, accept));
 
   let dense: Array<{ index: number; score: number }> = [];
   if (options.embedder) {
     try {
       // Embed the user's own words; keyword expansion helps BM25 more than vectors.
       const [vector] = await options.embedder.embedQueries([rawQuery]);
-      dense = store.denseSearch(vector ?? [], pool, accept);
+      dense = adjustHits(store.denseSearch(vector ?? [], pool * widen, accept));
     } catch (err) {
       log('warn', `Query embedding failed, using BM25 only: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 
   const bm25Rank = new Map(bm25.map((hit, i) => [hit.index, i + 1]));
+  const bm25Score = new Map(bm25.map((hit) => [hit.index, hit.score]));
   const denseRank = new Map(dense.map((hit, i) => [hit.index, i + 1]));
   const lists = [{ keys: bm25.map((h) => h.index) }];
   if (dense.length > 0) lists.push({ keys: dense.map((h) => h.index) });
@@ -85,6 +105,7 @@ export async function hybridSearch(store: VectorStore, rawQuery: string, options
       score,
       bm25Rank: bm25Rank.get(key),
       denseRank: denseRank.get(key),
+      bm25Score: bm25Score.get(key),
     });
   }
 
