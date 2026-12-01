@@ -528,6 +528,62 @@ addLocalLLMOptions(
   await startMCPServer({ ...opts, transport: 'stdio' });
 });
 
+addLocalLLMOptions(
+  program
+    .command('sync')
+    .description('Index a project and keep it current: only added, changed and deleted files are re-read')
+    .argument('[path]', 'Project directory', '.')
+    .option('--full', 'Re-read and re-index every file', false)
+    .option('--json', 'Print the sync report as JSON', false)
+    .option('--builtin-secrets-only', 'Skip Gitleaks and use only the built-in redaction rules', false),
+).action(async (pathArg, opts) => {
+  const { VectorStore } = await import('./index/store.js');
+  const { syncWorkspace, describeSync } = await import('./workspace/sync.js');
+  const { resolve } = await import('node:path');
+
+  const { localConfig, runtime } = await resolveRuntimeFromOptions(opts);
+  const retrieval = buildRetrievalRuntime(runtime, localConfig);
+  // The CLI process is short lived: it keeps the manifest and embedding cache current but does not need the chunks in memory.
+  const report = await syncWorkspace({
+    root: resolve(pathArg),
+    store: new VectorStore(),
+    embedder: retrieval.embedder,
+    hydrate: false,
+    full: opts.full,
+    secrets: opts.builtinSecretsOnly ? 'builtin' : 'auto',
+  });
+  if (opts.json) {
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+  } else {
+    process.stderr.write(`${describeSync(report)}\n`);
+  }
+});
+
+addLocalLLMOptions(
+  program
+    .command('doctor')
+    .description('Check the local setup (SQLite, index, embedder, ast-grep, Gitleaks) and print copy-paste MCP configs')
+    .option('--json', 'Print the report as JSON', false)
+    .option('-p, --port <number>', 'MCP HTTP port to use in snippets', '9120'),
+).action(async (opts) => {
+  const { runDoctor, formatDoctor } = await import('./doctor.js');
+  const { default: chalk } = await import('chalk');
+  const config = loadConfig();
+  const report = await runDoctor({
+    config,
+    endpoint: opts.endpoint !== 'http://localhost:11434' ? opts.endpoint : undefined,
+    embedModel: opts.embedModel !== 'nomic-embed-text' ? opts.embedModel : undefined,
+    port: Number(opts.port) || 9120,
+  });
+  if (opts.json) {
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+  } else {
+    const colors = { ok: chalk.green, warn: chalk.yellow, fail: chalk.red, info: chalk.dim } as const;
+    process.stdout.write(`${formatDoctor(report, (status, text) => colors[status](text))}\n`);
+  }
+  if (!report.healthy) process.exit(1);
+});
+
 program
   .command('sessions')
   .description('List recent proxy sessions with chunk counts')

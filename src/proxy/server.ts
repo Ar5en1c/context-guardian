@@ -19,7 +19,7 @@ import { SessionStore } from '../index/session-store.js';
 import { renderDashboardHTML } from '../display/dashboard-html.js';
 import { APP_VERSION } from '../version.js';
 import { registerAllTools } from '../tools/register-all.js';
-import { appendLiteModeNote } from '../local-llm/lite-note.js';
+import { appendLiteModeNote, appendLiteModeNoteForTool } from '../local-llm/lite-note.js';
 
 import { countTokens } from './interceptor.js';
 import { autoCompact } from './compaction.js';
@@ -132,7 +132,8 @@ async function executeToolCalls(
     }
     try {
       const args = JSON.parse(tc.function.arguments);
-      const result = appendLiteModeNote(
+      const result = appendLiteModeNoteForTool(
+        tc.function.name,
         await tool.handler(args, { store, llm, sessionStore, sessionId, retrieval }),
         llm.name,
       );
@@ -425,7 +426,8 @@ async function runAnthropicInterceptLoop(
         continue;
       }
       try {
-        const result = appendLiteModeNote(
+        const result = appendLiteModeNoteForTool(
+          tu.name,
           await tool.handler(tu.input as Record<string, unknown>, { store: requestStore, llm, sessionStore, sessionId, retrieval }),
           llm.name,
         );

@@ -19,21 +19,48 @@ export class Bm25Index {
   private readonly b: number;
   private postings = new Map<string, Map<number, number>>();
   private docLengths: number[] = [];
+  private docTerms = new Map<number, string[]>();
   private totalLength = 0;
+  private live = 0;
 
   constructor(options: Bm25Options = {}) {
     this.k1 = options.k1 ?? 1.2;
     this.b = options.b ?? 0.75;
   }
 
+  /** Live documents. Removed ones keep their id slot but no longer count. */
   get size(): number {
+    return this.live;
+  }
+
+  /** Slots handed out so far, including removed documents. */
+  get slots(): number {
     return this.docLengths.length;
   }
 
   clear() {
     this.postings.clear();
     this.docLengths = [];
+    this.docTerms.clear();
     this.totalLength = 0;
+    this.live = 0;
+  }
+
+  /** Drops a document from the index. Other document ids stay valid. */
+  remove(doc: number): boolean {
+    const terms = this.docTerms.get(doc);
+    if (!terms) return false;
+    for (const term of terms) {
+      const posting = this.postings.get(term);
+      if (!posting) continue;
+      posting.delete(doc);
+      if (posting.size === 0) this.postings.delete(term);
+    }
+    this.totalLength -= this.docLengths[doc];
+    this.docLengths[doc] = 0;
+    this.docTerms.delete(doc);
+    this.live--;
+    return true;
   }
 
   add(text: string): number {
@@ -44,6 +71,8 @@ export class Bm25Index {
     const doc = this.docLengths.length;
     this.docLengths.push(tokens.length);
     this.totalLength += tokens.length;
+    this.live++;
+    this.docTerms.set(doc, [...new Set(tokens)]);
     for (const token of tokens) {
       let posting = this.postings.get(token);
       if (!posting) {
@@ -57,7 +86,7 @@ export class Bm25Index {
 
   search(query: string, options: { limit?: number; filter?: (doc: number) => boolean } = {}): Bm25Hit[] {
     const limit = options.limit ?? 10;
-    const n = this.docLengths.length;
+    const n = this.live;
     if (n === 0) return [];
     const terms = [...new Set(tokenize(query))];
     if (terms.length === 0) return [];

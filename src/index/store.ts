@@ -22,14 +22,20 @@ export interface EntryHit {
  * dense search.
  */
 export class VectorStore {
-  private entries: IndexEntry[] = [];
+  // Removed entries leave an undefined slot so BM25 document ids stay aligned
+  // with entry positions. compact() reclaims the slots.
+  private entries: Array<IndexEntry | undefined> = [];
   private bm25 = new Bm25Index();
   private contentCount = 0;
+  private removed = 0;
+  private bySource = new Map<string, number[]>();
 
   clear() {
     this.entries = [];
     this.bm25.clear();
     this.contentCount = 0;
+    this.removed = 0;
+    this.bySource.clear();
   }
 
   get size() {
@@ -37,9 +43,64 @@ export class VectorStore {
   }
 
   add(chunk: Chunk, embedding: number[], kind: EntryKind = 'content') {
+    const index = this.entries.length;
+    const source = chunk.metadata.source || '';
     this.entries.push({ chunk, embedding: embedding ?? [], kind });
-    this.bm25.add(`${chunk.metadata.source || ''}\n${chunk.text}`);
+    this.bm25.add(`${source}\n${chunk.text}`);
     if (kind === 'content') this.contentCount++;
+    const slots = this.bySource.get(source);
+    if (slots) slots.push(index);
+    else this.bySource.set(source, [index]);
+  }
+
+  hasSource(source: string): boolean {
+    return this.bySource.has(source);
+  }
+
+  /** Every source label that has at least one live entry. */
+  sources(): string[] {
+    return [...this.bySource.keys()];
+  }
+
+  /** Removes every entry (content and summary) filed under one source. Returns how many content chunks went. */
+  removeSource(source: string): number {
+    const slots = this.bySource.get(source);
+    if (!slots) return 0;
+    let contentRemoved = 0;
+    for (const index of slots) {
+      const entry = this.entries[index];
+      if (!entry) continue;
+      if (entry.kind === 'content') {
+        this.contentCount--;
+        contentRemoved++;
+      }
+      this.entries[index] = undefined;
+      this.bm25.remove(index);
+      this.removed++;
+    }
+    this.bySource.delete(source);
+    this.compactIfSparse();
+    return contentRemoved;
+  }
+
+  /** Content chunks of one source, in index order. */
+  chunksForSource(source: string): Chunk[] {
+    return (this.bySource.get(source) ?? [])
+      .map((index) => this.entries[index])
+      .filter((entry): entry is IndexEntry => entry !== undefined && entry.kind === 'content')
+      .map((entry) => entry.chunk);
+  }
+
+  private compactIfSparse() {
+    if (this.removed >= 512 && this.removed > this.entries.length / 2) this.compact();
+  }
+
+  /** Rebuilds the index without removed slots. Entry positions change. */
+  compact() {
+    if (this.removed === 0) return;
+    const live = this.entries.filter((entry): entry is IndexEntry => entry !== undefined);
+    this.clear();
+    for (const entry of live) this.add(entry.chunk, entry.embedding, entry.kind);
   }
 
   addBatch(chunks: Chunk[], embeddings: number[][]) {
@@ -66,7 +127,7 @@ export class VectorStore {
   bm25Search(query: string, limit: number, filter?: (entry: IndexEntry) => boolean): EntryHit[] {
     return this.bm25.search(query, {
       limit,
-      filter: filter ? (doc) => filter(this.entries[doc]) : undefined,
+      filter: filter ? (doc) => { const entry = this.entries[doc]; return entry !== undefined && filter(entry); } : undefined,
     }).map((hit) => ({ index: hit.doc, score: hit.score }));
   }
 
@@ -74,6 +135,7 @@ export class VectorStore {
     if (!queryEmbedding.length) return [];
     const hits: EntryHit[] = [];
     this.entries.forEach((entry, index) => {
+      if (!entry) return;
       if (entry.embedding.length !== queryEmbedding.length) return;
       if (filter && !filter(entry)) return;
       const score = cosineSimilarity(queryEmbedding, entry.embedding);
@@ -84,7 +146,7 @@ export class VectorStore {
   }
 
   search(queryEmbedding: number[], topK = 5, filter?: (chunk: Chunk) => boolean): Array<{ chunk: Chunk; score: number }> {
-    const candidates = this.entries.filter((e) => e.kind === 'content' && (!filter || filter(e.chunk)));
+    const candidates = this.live().filter((e) => e.kind === 'content' && (!filter || filter(e.chunk)));
     const scored = candidates.map((entry) => ({
       chunk: entry.chunk,
       score: cosineSimilarity(queryEmbedding, entry.embedding),
@@ -104,12 +166,12 @@ export class VectorStore {
     const hits = this.bm25Search(query, topK, accept);
     if (hits.length > 0) {
       const top = hits[0].score || 1;
-      return hits.map((hit) => ({ chunk: this.entries[hit.index].chunk, score: hit.score / top }));
+      return hits.map((hit) => ({ chunk: this.entries[hit.index]!.chunk, score: hit.score / top }));
     }
 
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     if (terms.length === 0) return [];
-    const scored = this.entries.filter(accept).map((entry) => {
+    const scored = this.live().filter(accept).map((entry) => {
       const lower = entry.chunk.text.toLowerCase();
       let matched = 0;
       for (const t of terms) {
@@ -122,14 +184,18 @@ export class VectorStore {
   }
 
   getAllChunks(): Chunk[] {
-    return this.entries.filter((e) => e.kind === 'content').map((e) => e.chunk);
+    return this.live().filter((e) => e.kind === 'content').map((e) => e.chunk);
   }
 
   getSummaries(): Chunk[] {
-    return this.entries.filter((e) => e.kind === 'summary').map((e) => e.chunk);
+    return this.live().filter((e) => e.kind === 'summary').map((e) => e.chunk);
   }
 
   getChunksByLabel(label: string): Chunk[] {
-    return this.entries.filter((e) => e.kind === 'content' && e.chunk.label === label).map((e) => e.chunk);
+    return this.live().filter((e) => e.kind === 'content' && e.chunk.label === label).map((e) => e.chunk);
+  }
+
+  private live(): IndexEntry[] {
+    return this.entries.filter((entry): entry is IndexEntry => entry !== undefined);
   }
 }

@@ -74,16 +74,19 @@ export async function hybridSearch(store: VectorStore, rawQuery: string, options
   if (dense.length > 0) lists.push({ keys: dense.map((h) => h.index) });
   const fused = reciprocalRankFusion(lists, options.rrfK ?? 60);
 
-  let hits: HybridHit[] = fused.map(({ key, score }) => {
-    const entry = store.entryAt(key)!;
-    return {
+  let hits: HybridHit[] = [];
+  for (const { key, score } of fused) {
+    const entry = store.entryAt(key);
+    // A concurrent sync can remove an entry between ranking and lookup.
+    if (!entry) continue;
+    hits.push({
       chunk: entry.chunk,
       kind: entry.kind,
       score,
       bm25Rank: bm25Rank.get(key),
       denseRank: denseRank.get(key),
-    };
-  });
+    });
+  }
 
   let reranked = false;
   if (options.reranker && hits.length > 1) {

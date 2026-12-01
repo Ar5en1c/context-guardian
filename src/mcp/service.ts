@@ -5,7 +5,7 @@ import type { LocalLLMAdapter } from '../local-llm/adapter.js';
 import { countTokens } from '../proxy/interceptor.js';
 import { APP_VERSION } from '../version.js';
 import { registerAllTools } from '../tools/register-all.js';
-import { appendLiteModeNote } from '../local-llm/lite-note.js';
+import { appendLiteModeNote, appendLiteModeNoteForTool } from '../local-llm/lite-note.js';
 import type { RetrievalRuntime } from '../retrieval/runtime.js';
 import { embedderFor, indexChunks, indexFileSummaries } from '../retrieval/indexer.js';
 
@@ -149,7 +149,7 @@ export function createMCPService(llm: LocalLLMAdapter, retrieval?: RetrievalRunt
       mcpStats.uniqueReturnedTokens += resultTokens;
     }
 
-    return appendLiteModeNote(result, llm.name);
+    return appendLiteModeNoteForTool(name, result, llm.name);
   }
 
   return {
