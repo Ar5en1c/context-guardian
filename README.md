@@ -4,11 +4,17 @@
 
 MCP server that indexes code, logs and configs locally and gives coding agents search tools, so they can pull the pieces they need instead of reading a whole dump.
 
+Version 0.4.0 adds three things for working on a real project:
+
+- `sync_workspace` indexes a folder once, then only re-reads the files that were added, edited or deleted. It follows git, skips what `.gitignore` hides and redacts secrets before they reach the index.
+- `search_pack` answers a question in one call. It returns the best evidence packed into a token budget you set, with `file:startLine-endLine` citations and a count of the tokens it saved against reading the whole files.
+- `context-guardian doctor` checks your setup and prints the MCP config to paste into your client.
+
 It works with MCP clients such as Claude Code, Cursor, Aider, Cline and Factory Droid. It can also run as an experimental proxy for agents that call the OpenAI or Anthropic APIs directly.
 
 ## How search works
 
-1. The agent indexes content with `index_content` or `repo_import`.
+1. The agent indexes content with `sync_workspace`, `index_content` or `repo_import`.
 2. Context Guardian chunks it and labels each chunk (code, log, error, config and so on) with fast heuristics.
 3. Queries run BM25 over the chunk text and file path. If an embedding model is configured, its ranking is merged with BM25 by reciprocal rank fusion. An optional reranker can reorder the top results.
 4. The agent gets back ranked chunks or a ranked file list.
@@ -33,6 +39,113 @@ npx context-guardian-mcp stdio
 That starts the MCP server on `http://localhost:9120/mcp`.
 
 If Ollama answers at `http://localhost:11434`, search adds embeddings from `nomic-embed-text`. If it doesn't, the server still starts and search uses BM25 only.
+
+To check your setup and get the config for your client, run:
+
+```bash
+npx context-guardian-mcp doctor
+```
+
+Then ask your agent to call `sync_workspace` once and `search_pack` for each question.
+
+## Keeping the index current: sync_workspace
+
+```
+sync_workspace { path?, full? }
+```
+
+The first call indexes the project. Later calls compare the folder with what was indexed and touch only the difference.
+
+- Files come from `git ls-files`, so `.gitignore`, `.git/info/exclude` and your global ignore file all apply. Outside a git repo the folder is walked and `.gitignore` files are read directly.
+- A file is re-read when its size or modified time changed, when `git diff` says it moved since the last synced commit, or when it was saved in the same moment as the last sync. Re-read files are hashed. If the bytes are the same, the index is kept.
+- Deleted files are dropped from the index. Edited files replace their old chunks.
+- Secrets are redacted before chunking. The built-in rules cover private key blocks, AWS, GitHub, Slack, Stripe, Google and npm tokens, JWTs, passwords in URLs and quoted `api_key = "..."` style assignments. If `gitleaks` is installed, every changed file is scanned with it as well. A redacted line keeps its line number, so citations still match the file on disk.
+- `.env` files, private keys, `.npmrc`, `*.tfstate`, `credentials.json` and similar files are never indexed. Lockfiles, minified bundles, binaries and files over 512 KB are skipped too.
+- State lives in `.context-guardian/` (it writes its own `.gitignore`, so your `git status` stays clean). It holds a manifest and a cache of chunk embeddings, so a new session loads an unchanged project without calling the embedder again. The manifest stores the redacted text of lines that held a secret, never the secret.
+
+The same thing is available from a shell, handy in a git hook:
+
+```bash
+context-guardian sync            # index or update the current folder
+context-guardian sync --full     # rebuild everything
+context-guardian sync --json
+```
+
+Measured on an Apple M1 (16 GB, Node 25) with Gitleaks 8.30.1 installed. Each repository was cloned to a temp folder first, search was BM25 only, and every figure is wall clock for the whole call:
+
+| | context-guardian (157 files, 918 chunks) | hono (577 files, 2,975 chunks) |
+|---|---|---|
+| First sync, built-in rules only | 331 ms | 904 ms |
+| First sync, with Gitleaks | 638 ms | 1,682 ms |
+| Nothing changed (median) | 37 ms | 39 ms |
+| One file edited, with Gitleaks (median) | 72 ms | 73 ms |
+| One file edited, built-in rules only (median) | 40 ms | 45 ms |
+| Ten files edited, with Gitleaks (median) | 149 ms | 106 ms |
+| New session, index loaded from saved state | 301 ms | 802 ms |
+| Forced full re-index, with Gitleaks | 559 ms | 1,511 ms |
+
+About 35 ms of every call is the git commands. An edit costs about 30 ms more with Gitleaks, which starts one process per sync. Full tables and the method are in [benchmark/sync-pack/results/RESULTS.md](benchmark/sync-pack/results/RESULTS.md).
+
+## One call instead of a round of file reads: search_pack
+
+```
+search_pack { query, maxTokens?, pathPrefix?, includeSymbols? }
+```
+
+| Argument | Meaning |
+|---|---|
+| `query` | What you are looking for, in plain words or identifiers |
+| `maxTokens` | Hard ceiling for the whole reply, from 200 to 100,000. Default 4,000 |
+| `pathPrefix` | Only files whose path starts with this, for example `src/auth` |
+| `includeSymbols` | Label each block with its function or class and add a symbol outline of the cited files |
+
+What happens in the call:
+
+1. Search runs BM25 over chunk text and file path. With an embedder it is fused with embedding similarity by reciprocal rank fusion, and a reranker can reorder the head if you configured one.
+2. Ranked chunks are checked against the line ranges already chosen. Overlaps are cut away, and touching ranges in the same file are merged into one block. No line appears twice. One file contributes at most four blocks.
+3. Blocks are packed in rank order until `maxTokens` is used up. A block that does not fit whole is shortened at a blank line or a declaration, never in the middle of a line.
+4. Chunks from `sync_workspace` are cut at function, class and heading starts (through ast-grep for JavaScript and TypeScript, simple patterns for Python, Go, Rust and others), so most blocks are whole units.
+
+The reply is plain text. Each block starts with its citation, and the last line is the telemetry:
+
+```
+search_pack "set cors allow origin headers and answer preflight requests" bm25
+=== src/middleware/cors/index.test.ts:174-206 ===
+  it('Preflight handles a large Access-Control-Request-Headers value', async () => {
+  ...
+=== src/middleware/cors/index.ts:24-46 ===
+/**
+ * CORS Middleware for Hono.
+ ...
+--- symbols ---
+src/middleware/cors/index.ts: type CORSOptions@9, function cors@63, function set@101
+[pack] citations=3 tokensReturned=888 fullFileTokens=5503 tokensSaved=4615 savingsPct=83.9 maxTokens=900
+```
+
+`tokensReturned` is counted on the exact text returned, telemetry line included, and never exceeds `maxTokens`. `fullFileTokens` is what it would cost to read each cited file in full. `tokensSaved` and `savingsPct` compare the two. That is a stand-in for the reads an agent would otherwise do. It is not a trace of a real agent session. For a tiny file the pack can cost more than the file, and then `tokensSaved` is 0. Tokens are counted with an OpenAI tokenizer, so counts for other models will differ a little.
+
+Measured on the same two repositories, with 12 and 14 hand-written questions (BM25 only, so this is the floor for the default install). "Answer file cited" means one of the files that holds the answer appears in a citation:
+
+| Budget | context-guardian | hono |
+|---|---|---|
+| 2,000 tokens: answer file cited | 7 of 12 | 12 of 14 |
+| 4,000 tokens: answer file cited | 11 of 12 | 12 of 14 |
+| 2,000 tokens: mean returned vs whole cited files | 1,957 vs 14,400 (86.4% less) | 1,937 vs 16,281 (88.1% less) |
+| 4,000 tokens: mean returned vs whole cited files | 3,946 vs 27,209 (85.5% less) | 3,917 vs 34,747 (88.7% less) |
+| Latency, 4,000 tokens (p50 / p95) | 4.9 / 5.6 ms | 5.7 / 9.4 ms |
+
+For comparison, ranking whole files with the same search puts the answer file first for 3 of 12 and 7 of 14 questions. The questions are mine and the sets are small, so read this as a sanity check. BM25 ranks test files high when they share the query words, and a few questions (for example "decide whether a request is big enough to be rewritten by the proxy") miss the answer file entirely. The per-question table is in the results file.
+
+## Doctor
+
+```bash
+context-guardian doctor          # human readable
+context-guardian doctor --json
+```
+
+It checks Node, an in-memory SQLite round trip (sql.js), the session database with `PRAGMA integrity_check`, whether the workspace index is current, git, Ollama and the embedding model (it sends a real embed call and reports the vector size and time), the bundled ast-grep module, the `ast-grep` and `gitleaks` binaries, Repomix and whether the HTTP server is up. Each problem comes with the command that fixes it. It exits with 1 only when something is broken, and missing optional pieces are warnings.
+
+It finishes with snippets you can paste: `claude mcp add` for Claude Code (from npm and from a local checkout), a `.mcp.json` and a Cursor `mcp.json` for stdio, and the HTTP mode setup.
 
 ## Search configuration
 
@@ -90,7 +203,7 @@ The reranker talks to any `/rerank` endpoint in the shape llama.cpp server, vLLM
 
 `index_summaries` and `query_rewrite` use the chat model from `local_llm`. Summaries are cached by file content in `.context-guardian/file-summaries.json`, and query expansion only adds terms to the original query.
 
-None of these combinations have public quality or latency numbers yet. See [docs/BENCHMARK-PLAN.md](docs/BENCHMARK-PLAN.md) for how they'll be measured.
+The embedder and reranker options have no public quality or latency numbers yet. See [docs/BENCHMARK-PLAN.md](docs/BENCHMARK-PLAN.md) for how they'll be measured.
 
 ## Local Backends
 
@@ -186,23 +299,36 @@ The proxy intercepts requests above the token threshold, rewrites them with RAG 
 | `test_failures` | Summarize failing tests from logs or run project tests |
 | `run_checks` | Run lint/typecheck/test/build validation |
 | `repo_import` | Import a local or remote repository via Repomix, preserve per-file paths, and optionally run advisory local secret scanning with Gitleaks |
+| `sync_workspace` | Index a local project and keep it current. Only added, changed and deleted files are re-read. Respects `.gitignore` and redacts secrets |
+| `search_pack` | Hybrid search packed into a token budget, with line-exact citations and tokens-saved telemetry |
 
-`repo_import` is exposed in MCP mode. In proxy mode it remains opt-in through `config.tools` and `tool_policy.allowed_execute_tools` because it can access local paths or remote repositories.
+`repo_import` and `sync_workspace` are exposed in MCP mode. In proxy mode they remain opt-in through `config.tools` and `tool_policy.allowed_execute_tools` because they can access local paths. `search_pack` replies are returned as built, without the lite mode footer, so the token ceiling holds.
 
 For local imports, `repo_import` can also run an advisory secret scan. Repomix packs the repo and reports its own suspicious-file summary. If `gitleaks` is installed, it scans the local working tree for hardcoded secrets as well. Without it, you get the Repomix summary only. Remote imports skip the advisory scan because there's no local checkout to inspect.
 
 ## Benchmarking
 
-`npm run bench:oss` runs a synthetic mixed-context benchmark that lives in this repo. Treat it as a smoke test. It says little about search quality, for these reasons:
+Two benchmarks live in this repo. Both ran on 2026-12-01 at version 0.4.0 on an Apple M1 with 16 GB of RAM.
+
+`npm run bench:sync` measures `sync_workspace` and `search_pack` on cloned repositories. Its numbers are in the sections above, and the full tables are in [benchmark/sync-pack/results/RESULTS.md](benchmark/sync-pack/results/RESULTS.md). The questions are in [benchmark/sync-pack/queries.ts](benchmark/sync-pack/queries.ts). Run it on your own repo with `npm run bench:sync -- --repo name=/path/to/repo` after adding questions for it.
+
+`npm run bench:oss` (or `bench:oss:quick`, which runs 3 scenarios once) is a synthetic mixed-context benchmark. Treat it as a smoke test. It says little about search quality, for these reasons:
 
 - Its "full mode" arm uses a deterministic stand-in instead of a real model, so full and lite mode score the same.
-- Its last recorded run predates the BM25 search path described above.
-- Its latency check failed: local overhead was 215x the raw path, against a target under 3x.
-- Its Serena arm only used Serena's text search (`search_for_pattern`), not its symbol tools.
+- The scenarios are generated in this repo.
+- Its Serena arm needs a running Serena server and was skipped.
 
-Results from that run are in [benchmark/oss/results/RESULTS.md](benchmark/oss/results/RESULTS.md), and the method is in [docs/benchmark-methodology.md](docs/benchmark-methodology.md).
+What the full run (12 scenarios, 5 repeats) measured:
 
-The public evaluation is planned in [docs/BENCHMARK-PLAN.md](docs/BENCHMARK-PLAN.md): file localization Recall@5 on MULocBench and SWE-bench Verified, an embedder and reranker table, p50/p95 latency, Serena with its symbol tools, an index-time summary ablation and a real-agent token A/B. Until it runs, this README makes no accuracy, savings or speed claims.
+- Mean token reduction on the large and huge scenarios: 97.2% (95% CI 96.8% to 97.6%).
+- Evidence still surfaced compared with the raw context: 0.0 points of difference.
+- Lite mode against flat keyword retrieval on the 6 scenarios where it should help: 4.8 points more hits (CI 1.9 to 7.7). The benchmark's bar for "meaningful advantage" is 10 points, so the full mode claim failed it.
+- Small and focused prompts were passed through untouched, and large ones were intercepted, in every scenario.
+- The latency claim (under 3x the raw path) failed again: 382x on this run. The raw path in this benchmark is a regex over a string, so the ratio says more about how cheap that baseline is than about the absolute time.
+
+Results are in [benchmark/oss/results/RESULTS.md](benchmark/oss/results/RESULTS.md) and [benchmark/oss/results/quick/RESULTS.md](benchmark/oss/results/quick/RESULTS.md). The method is in [docs/benchmark-methodology.md](docs/benchmark-methodology.md).
+
+Not measured yet: embedder and reranker quality, public issue datasets (MULocBench, SWE-bench Verified) and a real-agent token A/B. The plan for them is in [docs/BENCHMARK-PLAN.md](docs/BENCHMARK-PLAN.md). Until they run, this README makes no claims about embedders or about savings in a live agent session.
 
 `bench:droid:internal` and `bench:realworld:internal` are internal experiments and aren't used for public claims.
 
@@ -221,6 +347,8 @@ context-guardian start          # Start proxy server (port 9119)
 context-guardian mcp            # Start MCP server (port 9120)
 context-guardian stdio          # Start MCP server over stdio
 context-guardian import-repo    # Import a local or remote repository via Repomix, then preview it
+context-guardian sync           # Index or update the current folder (only changes are re-read)
+context-guardian doctor         # Check the setup and print MCP config snippets
 context-guardian setup          # Check backend and pull Ollama models when possible
 context-guardian init           # Generate default config file
 context-guardian sessions       # List recent proxy sessions
@@ -251,8 +379,10 @@ context-guardian start \
 Agent (Claude Code, Cursor, Aider...)
   │
   ├─[MCP mode]─→ Context Guardian MCP server
+  │               sync_workspace: git ls-files → stat and hash diff → redact secrets → line-exact chunks
   │               index: chunk → heuristic labels → embeddings (optional)
   │               query: BM25 ⊕ embeddings (RRF) → reranker (optional)
+  │               search_pack: dedupe line ranges → pack into maxTokens → citations and savings
   │
   └─[Proxy mode]→ Context Guardian proxy ──→ Cloud API (OpenAI/Anthropic)
                    intercept → rewrite → tool loop → response

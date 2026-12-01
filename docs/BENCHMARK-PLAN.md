@@ -8,7 +8,7 @@ This is the plan for a public evaluation of the search path. None of it has run 
 
 - Its "full mode" arm uses a deterministic stand-in (`SemanticBenchmarkAdapter` in `benchmark/oss/retrieval.ts`) instead of a real model. Full and lite mode therefore score the same, and the numbers say nothing about any embedder.
 - The scenarios are synthetic and live in this repo.
-- The "<3x latency" claim was measured at 215x and marked NOT_SUPPORTED. That run predates the BM25 query path and has to be redone.
+- The "<3x latency" claim was measured at 215x and marked NOT_SUPPORTED. A re-run on 2026-12-01 at version 0.4.0, after the BM25 query path landed, measured 382x and it is still NOT_SUPPORTED. The raw path it compares against is a regex over a string, so the ratio is a weak signal. This plan reports absolute milliseconds instead.
 - Serena was only driven through `search_for_pattern`, which is its plain text search. Its symbol tools never ran.
 
 The new benchmark uses public issue datasets, real models and real repositories.

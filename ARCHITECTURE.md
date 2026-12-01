@@ -1,50 +1,81 @@
 # Context Guardian Architecture
 
-Context Guardian is a dual-mode infrastructure tool designed to sit between autonomous coding agents (like Claude Code, Cursor, Factory Droid) and cloud LLM endpoints (like Anthropic and OpenAI). Its primary purpose is to intercept massive payload dumps (80k+ token codebases) and replace them with precise, MCP-driven semantic retrieval tools, saving developers significant capital in API `cache_creation` and input token costs.
+Context Guardian sits between coding agents (Claude Code, Cursor, Aider, Factory Droid) and the code they work on. It indexes content locally and answers search calls, so the agent pulls the few passages it needs instead of reading whole files. It can also run as an experimental HTTP proxy in front of the OpenAI and Anthropic APIs.
 
-## System Topography
+## Two modes
 
-Context Guardian can run in two primary modes:
+### MCP server mode
 
-### 1. Proxy Mode (Transparent Interception)
-In this mode, Context Guardian acts as a literal HTTP Proxy holding the OpenAI/Anthropic SDK connection.
-1. The Agent sends a standard `POST /v1/messages` (Anthropic) or `POST /v1/chat/completions` (OpenAI).
-2. The Proxy intercepts the payload. If the payload is under the configured `--threshold`, it passes through cleanly.
-3. If the payload breaches the threshold, the Proxy:
-   - Halts the outbound cloud request.
-   - Chunks the codebase payload locally.
-   - Injects the chunks into local SQLite after embedding them via Ollama (`nomic-embed-text`).
-   - Rewrites the prompt to the Cloud LLM, stripping the raw payload and instead injecting an MCP Tool Plan.
-   - Enters an **Internal Tool Loop** with the Cloud LLM. The Cloud LLM dynamically requests `grep`, `file_read`, or `symbol_search` against the local database to find its answer.
-   - Once the Cloud LLM signals it has the answer, the Proxy streams the final synthesis back to the originating Agent.
+The agent connects over stdio (`context-guardian stdio`) or HTTP (`context-guardian mcp`, port 9120, `POST /mcp`). Both transports share one service, `src/mcp/service.ts`, which owns the in-memory store and exposes 15 tools: `index_content`, `search`, `grep`, `log_search`, `file_read`, `summary`, `repo_map`, `file_tree`, `symbol_find`, `git_diff`, `test_failures`, `run_checks`, `repo_import`, `sync_workspace` and `search_pack`.
 
-### 2. MCP Server Mode
-For modern agents that support Anthropic's Model Context Protocol (MCP), Context Guardian acts as a native server.
-1. The Agent connects to Context Guardian via SSE (Server-Sent Events) HTTP transport on port `9120`.
-2. Context Guardian advertises 11 exact retrieval tools (e.g., `grep`, `file_read`, `index_content`).
-3. The Agent natively chooses when to dump context to the indexer, and when to search it.
+A typical coding session needs two of them. `sync_workspace` indexes the project and later refreshes only what changed. `search_pack` answers a question with cited evidence inside a token budget.
 
-## Core Components
+### Proxy mode (experimental)
 
-### `src/server/`
-Handles the core network listeners. `proxy.ts` handles the OpenAI/Anthropic request mocking and internal rewrites. `mcp.ts` handles the native Model Context Protocol SSE endpoints and the live HTML dashboard.
+The agent points its OpenAI or Anthropic base URL at `context-guardian start`. Requests under the token threshold pass through. Larger ones are chunked and indexed locally, rewritten to carry a tool plan instead of the raw dump, and run through a tool loop of up to 10 rounds against the cloud model. The final answer is streamed back. Details are in [docs/proxy-mode.md](docs/proxy-mode.md).
 
-### `src/llm/`
-Contains the abstraction layers for dealing with Cloud LLMs during the multi-round tool loops. Handles rate limits, timeouts, and streaming output synthesis.
+## Source layout
 
-### `src/tools/`
-The implementation layer for all contextual retrieval tools available to the Cloud Model. 
-- `file-read.ts`: Returns targeted files based on metadata.
-- `grep.ts`: Executes local regex searches over the SQLite chunks.
-- `summary.ts`: Uses local Ollama (`qwen3.5:4b`) to generate real-time topic summaries without hitting the cloud API.
+| Folder | Role |
+|---|---|
+| `src/mcp/` | MCP service, HTTP transport (Hono) and stdio transport |
+| `src/proxy/` | Proxy server, request interception, rewriting, task profiling, compaction, provider adapters |
+| `src/tools/` | One file per tool. Each registers itself in `registry.ts`, and `register-all.ts` imports them |
+| `src/retrieval/` | BM25, reciprocal rank fusion, hybrid search, embedders, reranker, `pack.ts` (token-budgeted packing) |
+| `src/workspace/` | Incremental sync: git snapshot, ignore rules, secret redaction, line-exact chunker, embedding cache, `sync.ts` |
+| `src/index/` | In-memory `VectorStore` (BM25 plus dense vectors), legacy text chunker, session database (sql.js) |
+| `src/local-llm/` | Ollama and OpenAI-compatible adapters, lite mode, heuristic classification |
+| `src/security/` | Gitleaks provider used by `repo_import` |
+| `src/pack/` | Repomix provider used by `repo_import` |
+| `src/symbols/` | Symbol extraction for `symbol_find` and `repo_map` (ast-grep, regex fallback) |
+| `src/doctor.ts` | The `doctor` command |
 
-### `src/store/`
-The persistence layer. Uses `sql.js` (SQLite in memory/disk) to store context chunks, their embeddings, and project metadata. Ensures `session_db` correctly tracks the lifecycle of an agent's memory.
+## Search path
 
-## Local LLM Dependency
-Context Guardian relies strictly on **Ollama** running locally for two tasks:
-1. `nomic-embed-text`: Used to generate fast vector embeddings for cosine-similarity searching.
-2. `qwen3.5:4b`: Used for fast intent classification and semantic summarization tasks internally, so these tasks do not bill the cloud API.
+Queries are deterministic. No generative model runs when an agent searches.
 
-## Benchmark Harness
-The `/benchmark` directory contains a rigorous A/B testing suite. Because Context Guardian alters how context is delivered to models, any pull request that alters the Retrieval Prompt or vector chunking logic **must** be verifiable via the benchmarks to ensure no accuracy loss occurs on target evaluation datasets.
+1. BM25 over `source path + chunk text`, with a tokenizer that splits camelCase and snake_case.
+2. If an embedder is configured, dense cosine search over chunk vectors. Both rankings are fused with reciprocal rank fusion (`rrf_k` 60 by default).
+3. An optional reranker reorders the head of the fused list.
+4. `search` returns chunks or a ranked file list. `search_pack` goes further, see below.
+
+The store (`src/index/store.ts`) keeps entries in an array with a BM25 index beside it. Removing a source leaves an empty slot so document ids stay aligned, and the store compacts itself once most slots are empty.
+
+## sync_workspace
+
+`src/workspace/sync.ts` turns a folder into store entries and keeps them current.
+
+1. Candidate files come from `git ls-files --cached --others --exclude-standard`, which applies every ignore rule git knows. Outside a repository, `walkWorkspace` reads `.gitignore` files with the matcher in `ignore.ts`.
+2. Every candidate is `lstat`ed. A file is read only when its size or mtime differs from the manifest, when `git diff` says it moved between the last synced HEAD and the current one, or when its mtime sits within two seconds of the last sync (the racy timestamp case).
+3. Read files are hashed with SHA-1. An identical hash only refreshes the manifest entry.
+4. Changed content is redacted (`secrets.ts`): built-in rules always, Gitleaks as well when it is installed. Line counts never change, so line numbers stay true. Sensitive file names are never read into the index.
+5. `chunker.ts` cuts the text into whole-line chunks at function, class and heading starts, then a blank line, then a hard cut. Chunks carry `startLine`, `endLine`, symbols and the token count of the whole file.
+6. Chunk vectors are looked up in an on-disk cache keyed by a hash of the chunk text. Only misses go to the embedder.
+7. Each changed file's old chunks are removed and the new ones added. Deleted files are removed.
+8. State is written to `.context-guardian/workspace-manifest.json`. For lines that held a secret, the manifest stores the redacted line text, so a fresh session rebuilds the same redacted index without running a scanner.
+
+Syncs of the same folder run one at a time.
+
+## search_pack
+
+`src/retrieval/pack.ts` runs `hybridSearch`, then:
+
+1. Converts each hit to a line range and subtracts the ranges already chosen.
+2. Fills a token budget in rank order, with at most four blocks per file. A block that does not fit is shortened at a boundary.
+3. Merges touching ranges in the same file.
+4. Renders the text and settles the `tokensReturned` figure in its own telemetry line, so the number matches a recount of the returned string. If the text is still over `maxTokens`, the lowest ranked block is dropped.
+
+Token counts come from `src/tokens.ts`, which uses `gpt-tokenizer` at every size.
+
+## Local model dependency
+
+Nothing is required. With no local backend the server runs in lite mode and search is BM25 only. If Ollama answers, `nomic-embed-text` provides embeddings. A chat model such as `qwen3.5:4b` is only used for two optional, off-by-default features (index-time file summaries and query expansion) and, in proxy mode, for intent extraction and compaction.
+
+## Benchmarks
+
+`benchmark/` holds the harnesses. Any change to chunking or ranking should be checked against them.
+
+- `npm run bench:sync` measures `sync_workspace` and `search_pack` on cloned repositories.
+- `npm run bench:oss` is the synthetic mixed-context benchmark. Treat it as a smoke test.
+
+Results and caveats are in the README.

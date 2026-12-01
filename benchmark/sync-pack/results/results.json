@@ -1,0 +1,1810 @@
+{
+  "version": "0.4.0",
+  "generatedAt": "2026-12-01T06:25:53.456Z",
+  "machine": {
+    "cpu": "Apple M1",
+    "cores": 8,
+    "memoryGb": 16,
+    "node": "v25.0.0",
+    "platform": "darwin arm64"
+  },
+  "embeddings": "off",
+  "repos": [
+    {
+      "name": "context-guardian",
+      "source": "/Users/kuldeepsingh/MyProjects/context-guardian",
+      "git": {
+        "head": "d00abf9425feffd73655e4c3a994889eb2a8f3d2",
+        "date": "2026-12-01T00:24:28-06:00"
+      },
+      "sync": [
+        {
+          "secrets": "auto",
+          "scanners": [
+            "builtin",
+            "gitleaks"
+          ],
+          "files": 157,
+          "chunks": 918,
+          "coldSyncMs": 638.2,
+          "noChangeJustAfterSyncMs": {
+            "n": 20,
+            "median": 36.4,
+            "p95": 53.6,
+            "min": 33.8,
+            "max": 53.6,
+            "mean": 38
+          },
+          "noChangeMs": {
+            "n": 20,
+            "median": 36.5,
+            "p95": 62.7,
+            "min": 31.3,
+            "max": 62.7,
+            "mean": 38.1
+          },
+          "oneFileEditMs": {
+            "n": 10,
+            "median": 72.2,
+            "p95": 107.8,
+            "min": 62.8,
+            "max": 107.8,
+            "mean": 78
+          },
+          "oneFileAddMs": {
+            "n": 5,
+            "median": 72.6,
+            "p95": 139.1,
+            "min": 70.9,
+            "max": 139.1,
+            "mean": 86.1
+          },
+          "oneFileDeleteMs": {
+            "n": 5,
+            "median": 46.5,
+            "p95": 49.1,
+            "min": 37.1,
+            "max": 49.1,
+            "mean": 44.5
+          },
+          "tenFileEditMs": {
+            "n": 3,
+            "median": 149,
+            "p95": 151.4,
+            "min": 112,
+            "max": 151.4,
+            "mean": 137.4
+          },
+          "freshSessionLoadMs": 301.1,
+          "freshSessionHydrated": 157,
+          "forcedFullSyncMs": 558.6,
+          "redactions": 16,
+          "sensitiveSkipped": 0
+        },
+        {
+          "secrets": "builtin",
+          "scanners": [
+            "builtin"
+          ],
+          "files": 157,
+          "chunks": 918,
+          "coldSyncMs": 330.5,
+          "noChangeJustAfterSyncMs": {
+            "n": 20,
+            "median": 37.1,
+            "p95": 59.5,
+            "min": 32.7,
+            "max": 59.5,
+            "mean": 38.6
+          },
+          "noChangeMs": {
+            "n": 20,
+            "median": 34.8,
+            "p95": 65,
+            "min": 29.8,
+            "max": 65,
+            "mean": 37.2
+          },
+          "oneFileEditMs": {
+            "n": 10,
+            "median": 40.1,
+            "p95": 46.2,
+            "min": 33.4,
+            "max": 46.2,
+            "mean": 39.5
+          },
+          "oneFileAddMs": {
+            "n": 5,
+            "median": 31.6,
+            "p95": 33.2,
+            "min": 30.5,
+            "max": 33.2,
+            "mean": 31.5
+          },
+          "oneFileDeleteMs": {
+            "n": 5,
+            "median": 32.5,
+            "p95": 33.7,
+            "min": 29.8,
+            "max": 33.7,
+            "mean": 31.9
+          },
+          "tenFileEditMs": {
+            "n": 3,
+            "median": 70.9,
+            "p95": 85.1,
+            "min": 66.2,
+            "max": 85.1,
+            "mean": 74.1
+          },
+          "freshSessionLoadMs": 280.8,
+          "freshSessionHydrated": 157,
+          "forcedFullSyncMs": 327.3,
+          "redactions": 15,
+          "sensitiveSkipped": 0
+        }
+      ],
+      "pack": {
+        "name": "context-guardian",
+        "chunks": 918,
+        "summaries": [
+          {
+            "budget": 2000,
+            "queries": 12,
+            "hitRate": 0.583,
+            "meanTokensReturned": 1957,
+            "meanFullFileTokens": 14400,
+            "tokensSavedTotalPct": 86.4,
+            "meanSavingsPct": 85.3,
+            "latencyMs": {
+              "n": 12,
+              "median": 3.4,
+              "p95": 4.1,
+              "min": 2.6,
+              "max": 4.1,
+              "mean": 3.3
+            }
+          },
+          {
+            "budget": 4000,
+            "queries": 12,
+            "hitRate": 0.917,
+            "meanTokensReturned": 3946,
+            "meanFullFileTokens": 27209,
+            "tokensSavedTotalPct": 85.5,
+            "meanSavingsPct": 84.7,
+            "latencyMs": {
+              "n": 12,
+              "median": 4.9,
+              "p95": 5.6,
+              "min": 3.1,
+              "max": 5.6,
+              "mean": 4.8
+            }
+          }
+        ],
+        "rankedFiles": {
+          "top1FileHitRate": 0.25,
+          "top5FilesHitRate": 0.583,
+          "meanTop5FilesTokens": 14095
+        },
+        "rows": [
+          {
+            "query": "rank files by reciprocal rank fusion of bm25 and dense results",
+            "expected": [
+              "src/retrieval/fusion.ts",
+              "src/retrieval/hybrid.ts"
+            ],
+            "top5Files": [
+              "src/retrieval/hybrid.ts",
+              "benchmark/sync-pack/queries.ts",
+              "test/retrieval.test.ts",
+              "src/retrieval/index.ts",
+              "src/retrieval/fusion.ts"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 7323,
+            "top1FileHit": true,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/retrieval/hybrid.ts:60-90",
+                "benchmark/sync-pack/queries.ts:13-25",
+                "src/retrieval/hybrid.ts:1-36",
+                "test/retrieval.test.ts:73-101",
+                "src/retrieval/index.ts:1-21",
+                "src/retrieval/fusion.ts:1-27",
+                "test/retrieval.test.ts:1-6"
+              ],
+              "tokensReturned": 1971,
+              "fullFileTokens": 7323,
+              "tokensSaved": 5352,
+              "savingsPct": 73.1,
+              "latencyMs": 2.8
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/retrieval/hybrid.ts:1-90",
+                "benchmark/sync-pack/queries.ts:13-25",
+                "test/retrieval.test.ts:73-101",
+                "src/retrieval/index.ts:1-21",
+                "src/retrieval/fusion.ts:1-27",
+                "test/retrieval.test.ts:1-28",
+                "README.md:1-19",
+                "src/tools/utils.ts:1-47",
+                "src/tools/utils.ts:97-126",
+                "src/retrieval/pack.ts:33-76",
+                "src/tools/search.ts:1-14"
+              ],
+              "tokensReturned": 3944,
+              "fullFileTokens": 15816,
+              "tokensSaved": 11872,
+              "savingsPct": 75.1,
+              "latencyMs": 5.5
+            }
+          },
+          {
+            "query": "redact secrets with gitleaks before anything is indexed",
+            "expected": [
+              "src/workspace/secrets.ts",
+              "src/workspace/sync.ts"
+            ],
+            "top5Files": [
+              "benchmark/sync-pack/queries.ts",
+              "src/tools/sync-workspace.ts",
+              "src/workspace/secrets.ts",
+              "test/workspace-units.test.ts",
+              "src/workspace/sync.ts"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 14174,
+            "top1FileHit": false,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 3,
+              "citations": [
+                "benchmark/sync-pack/queries.ts:13-25",
+                "src/tools/sync-workspace.ts:1-21",
+                "src/workspace/secrets.ts:140-205",
+                "test/workspace-units.test.ts:1-31",
+                "src/workspace/sync.ts:1-11"
+              ],
+              "tokensReturned": 1957,
+              "fullFileTokens": 14174,
+              "tokensSaved": 12217,
+              "savingsPct": 86.2,
+              "latencyMs": 2.6
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 3,
+              "citations": [
+                "benchmark/sync-pack/queries.ts:13-25",
+                "src/tools/sync-workspace.ts:1-21",
+                "src/workspace/secrets.ts:118-205",
+                "test/workspace-units.test.ts:1-31",
+                "src/workspace/sync.ts:1-37",
+                "test/security-gitleaks.test.ts:1-43",
+                "test/workspace-units.test.ts:197-237",
+                "src/security/gitleaks.ts:78-134",
+                "OSS_ADOPTION_PLAN.md:85-112",
+                "README.md:192-193"
+              ],
+              "tokensReturned": 3902,
+              "fullFileTokens": 20686,
+              "tokensSaved": 16784,
+              "savingsPct": 81.1,
+              "latencyMs": 4.6
+            }
+          },
+          {
+            "query": "split a source file into chunks at function boundaries",
+            "expected": [
+              "src/workspace/chunker.ts",
+              "src/index/chunker.ts"
+            ],
+            "top5Files": [
+              "benchmark/sync-pack/queries.ts",
+              "test/workspace-units.test.ts",
+              "test/chunker.test.ts",
+              "src/retrieval/pack.ts",
+              "src/workspace/sync.ts"
+            ],
+            "top5FilesHit": false,
+            "top5FilesTokens": 15330,
+            "top1FileHit": false,
+            "pack2000": {
+              "hit": false,
+              "firstHitRank": null,
+              "citations": [
+                "benchmark/sync-pack/queries.ts:13-25",
+                "test/workspace-units.test.ts:32-55",
+                "test/chunker.test.ts:1-46",
+                "src/retrieval/pack.ts:285-310",
+                "src/workspace/sync.ts:450-482",
+                "test/workspace-units.test.ts:1-18"
+              ],
+              "tokensReturned": 1975,
+              "fullFileTokens": 15330,
+              "tokensSaved": 13355,
+              "savingsPct": 87.1,
+              "latencyMs": 3.3
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 6,
+              "citations": [
+                "benchmark/sync-pack/queries.ts:13-25",
+                "test/workspace-units.test.ts:1-55",
+                "test/chunker.test.ts:1-46",
+                "src/retrieval/pack.ts:285-310",
+                "src/workspace/sync.ts:450-482",
+                "src/workspace/chunker.ts:34-51",
+                "src/index/repo-map.ts:1-34",
+                "test/workspace-sync.test.ts:60-83",
+                "test/search-pack.test.ts:131-159",
+                "test/workspace-sync.test.ts:244-273",
+                "src/proxy/task-profiler.ts:325-358",
+                "src/symbols/builtin.ts:1-3"
+              ],
+              "tokensReturned": 3947,
+              "fullFileTokens": 32765,
+              "tokensSaved": 28818,
+              "savingsPct": 88,
+              "latencyMs": 3.1
+            }
+          },
+          {
+            "query": "decide whether a request is big enough to be rewritten by the proxy",
+            "expected": [
+              "src/proxy/interceptor.ts"
+            ],
+            "top5Files": [
+              "benchmark/sync-pack/queries.ts",
+              "src/proxy/task-profiler.ts",
+              "benchmark/OSS_BENCHMARK_DESIGN.md",
+              "src/proxy/adapters/anthropic.ts",
+              "test/openai-adapter.test.ts"
+            ],
+            "top5FilesHit": false,
+            "top5FilesTokens": 14438,
+            "top1FileHit": false,
+            "pack2000": {
+              "hit": false,
+              "firstHitRank": null,
+              "citations": [
+                "benchmark/sync-pack/queries.ts:13-25",
+                "src/proxy/task-profiler.ts:310-324",
+                "benchmark/OSS_BENCHMARK_DESIGN.md:430-449",
+                "src/proxy/adapters/anthropic.ts:58-92",
+                "test/openai-adapter.test.ts:48-73",
+                "src/proxy/adapters/openai.ts:48-95",
+                "CONTRIBUTING.md:1-21"
+              ],
+              "tokensReturned": 1940,
+              "fullFileTokens": 15660,
+              "tokensSaved": 13720,
+              "savingsPct": 87.6,
+              "latencyMs": 3.5
+            },
+            "pack4000": {
+              "hit": false,
+              "firstHitRank": null,
+              "citations": [
+                "benchmark/sync-pack/queries.ts:13-25",
+                "src/proxy/task-profiler.ts:310-324",
+                "benchmark/OSS_BENCHMARK_DESIGN.md:430-449",
+                "src/proxy/adapters/anthropic.ts:58-92",
+                "test/openai-adapter.test.ts:48-73",
+                "src/proxy/adapters/openai.ts:48-95",
+                "CONTRIBUTING.md:1-21",
+                "src/proxy/rewriter.ts:322-346",
+                "test/search-pack.test.ts:45-62",
+                "src/cli.ts:338-371",
+                "src/proxy/rewriter.ts:226-254",
+                "README.md:216-247",
+                "benchmark/RESULTS.md:69-93",
+                "benchmark/RESULTS_REAL_WORLD.md:79-86"
+              ],
+              "tokensReturned": 3972,
+              "fullFileTokens": 37725,
+              "tokensSaved": 33753,
+              "savingsPct": 89.5,
+              "latencyMs": 4.8
+            }
+          },
+          {
+            "query": "embedding provider that calls the ollama embed endpoint",
+            "expected": [
+              "src/retrieval/embedders.ts"
+            ],
+            "top5Files": [
+              "README.md",
+              "src/config.ts",
+              "test/retrieval.test.ts",
+              "src/cli.ts",
+              "benchmark/sync-pack/queries.ts"
+            ],
+            "top5FilesHit": false,
+            "top5FilesTokens": 16498,
+            "top1FileHit": false,
+            "pack2000": {
+              "hit": false,
+              "firstHitRank": null,
+              "citations": [
+                "README.md:37-80",
+                "src/config.ts:23-49",
+                "test/retrieval.test.ts:102-129",
+                "src/cli.ts:72-102",
+                "benchmark/sync-pack/queries.ts:13-25"
+              ],
+              "tokensReturned": 1935,
+              "fullFileTokens": 16498,
+              "tokensSaved": 14563,
+              "savingsPct": 88.3,
+              "latencyMs": 3.2
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 10,
+              "citations": [
+                "README.md:37-80",
+                "src/config.ts:23-49",
+                "test/retrieval.test.ts:102-138",
+                "src/cli.ts:72-114",
+                "benchmark/sync-pack/queries.ts:13-25",
+                "src/retrieval/runtime.ts:114-156",
+                "docs/BENCHMARK-PLAN.md:41-56",
+                "benchmark/run-provider-ab.ts:68-95",
+                "src/local-llm/ollama.ts:1-46",
+                "src/retrieval/embedders.ts:88-108",
+                "src/local-llm/factory.ts:68-85"
+              ],
+              "tokensReturned": 3957,
+              "fullFileTokens": 29753,
+              "tokensSaved": 25796,
+              "savingsPct": 86.7,
+              "latencyMs": 4.9
+            }
+          },
+          {
+            "query": "summarize failing tests from a test run",
+            "expected": [
+              "src/tools/test-failures.ts"
+            ],
+            "top5Files": [
+              "src/tools/test-failures.ts",
+              "README.md",
+              "benchmark/sync-pack/queries.ts",
+              "benchmark/oss/scenarios.ts",
+              "benchmark/OSS_BENCHMARK_DESIGN.md"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 19266,
+            "top1FileHit": true,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/tools/test-failures.ts:1-29",
+                "README.md:172-191",
+                "benchmark/sync-pack/queries.ts:13-25",
+                "benchmark/oss/scenarios.ts:460-477",
+                "benchmark/OSS_BENCHMARK_DESIGN.md:195-210",
+                "test/doctor.test.ts:84-106"
+              ],
+              "tokensReturned": 1966,
+              "fullFileTokens": 21865,
+              "tokensSaved": 19899,
+              "savingsPct": 91,
+              "latencyMs": 3.2
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/tools/test-failures.ts:1-29",
+                "README.md:172-191",
+                "benchmark/sync-pack/queries.ts:13-25",
+                "benchmark/oss/scenarios.ts:460-488",
+                "benchmark/OSS_BENCHMARK_DESIGN.md:195-210",
+                "test/doctor.test.ts:84-106",
+                "test/repo-import.test.ts:1-32",
+                "CONTRIBUTING.md:22-47",
+                "test/compaction.test.ts:1-28",
+                ".github/pull_request_template.md:1-26",
+                "test/retrieval.test.ts:46-72",
+                "test/retrieval.test.ts:203-214"
+              ],
+              "tokensReturned": 3958,
+              "fullFileTokens": 29578,
+              "tokensSaved": 25620,
+              "savingsPct": 86.6,
+              "latencyMs": 5.3
+            }
+          },
+          {
+            "query": "import a repository with repomix and index each file",
+            "expected": [
+              "src/tools/repo-import.ts",
+              "src/pack/"
+            ],
+            "top5Files": [
+              "benchmark/sync-pack/queries.ts",
+              "src/tools/repo-import.ts",
+              "test/repo-import.test.ts",
+              "README.md",
+              "OSS_ADOPTION_PLAN.md"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 8850,
+            "top1FileHit": false,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 2,
+              "citations": [
+                "benchmark/sync-pack/queries.ts:13-25",
+                "src/tools/repo-import.ts:10-26",
+                "test/repo-import.test.ts:1-32",
+                "README.md:172-191",
+                "src/tools/repo-import.ts:38-70",
+                "OSS_ADOPTION_PLAN.md:54-84"
+              ],
+              "tokensReturned": 1962,
+              "fullFileTokens": 8850,
+              "tokensSaved": 6888,
+              "savingsPct": 77.8,
+              "latencyMs": 3.4
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 2,
+              "citations": [
+                "benchmark/sync-pack/queries.ts:13-25",
+                "src/tools/repo-import.ts:10-26",
+                "test/repo-import.test.ts:1-32",
+                "README.md:172-191",
+                "src/tools/repo-import.ts:38-85",
+                "OSS_ADOPTION_PLAN.md:54-84",
+                "README.md:209-215",
+                "src/cli.ts:383-409",
+                "benchmark/sync-pack/run-sync-pack-benchmark.ts:1-34",
+                "docs/BENCHMARK-PLAN.md:29-40",
+                "src/pack/index.ts:1-16",
+                "src/doctor.ts:286-306",
+                "src/pack/repomix.ts:1-27"
+              ],
+              "tokensReturned": 3958,
+              "fullFileTokens": 30018,
+              "tokensSaved": 26060,
+              "savingsPct": 86.8,
+              "latencyMs": 5.3
+            }
+          },
+          {
+            "query": "okapi bm25 scoring with inverse document frequency",
+            "expected": [
+              "src/retrieval/bm25.ts"
+            ],
+            "top5Files": [
+              "benchmark/sync-pack/queries.ts",
+              "src/retrieval/bm25.ts",
+              "README.md",
+              "src/index/store.ts",
+              "test/retrieval.test.ts"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 11018,
+            "top1FileHit": false,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 2,
+              "citations": [
+                "benchmark/sync-pack/queries.ts:13-25",
+                "src/retrieval/bm25.ts:1-69",
+                "README.md:37-80",
+                "src/index/store.ts:1-44",
+                "test/retrieval.test.ts:73-101",
+                "src/config.ts:23-24"
+              ],
+              "tokensReturned": 1953,
+              "fullFileTokens": 12104,
+              "tokensSaved": 10151,
+              "savingsPct": 83.9,
+              "latencyMs": 3.4
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 2,
+              "citations": [
+                "benchmark/sync-pack/queries.ts:13-25",
+                "src/retrieval/bm25.ts:1-86",
+                "README.md:37-80",
+                "src/index/store.ts:1-44",
+                "test/retrieval.test.ts:73-101",
+                "src/config.ts:23-49",
+                "src/proxy/rewriter.ts:149-180",
+                "src/retrieval/embedders.ts:22-87",
+                "benchmark/scenarios/memory-leak-5k.md:1-10",
+                "src/retrieval/indexer.ts:23-64",
+                "src/retrieval/runtime.ts:114-124"
+              ],
+              "tokensReturned": 3950,
+              "fullFileTokens": 26796,
+              "tokensSaved": 22846,
+              "savingsPct": 85.3,
+              "latencyMs": 4.7
+            }
+          },
+          {
+            "query": "compact old tool results into core memory",
+            "expected": [
+              "src/proxy/compaction.ts",
+              "src/index/session-store.ts"
+            ],
+            "top5Files": [
+              "src/proxy/compaction.ts",
+              "benchmark/sync-pack/queries.ts",
+              "src/proxy/rewriter.ts",
+              "test/core-memory.test.ts",
+              "src/index/session-store.ts"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 15164,
+            "top1FileHit": true,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/proxy/compaction.ts:146-167",
+                "benchmark/sync-pack/queries.ts:13-25",
+                "src/proxy/rewriter.ts:181-225",
+                "src/proxy/compaction.ts:64-91",
+                "test/core-memory.test.ts:73-116",
+                "src/index/session-store.ts:433-453",
+                "src/proxy/compaction.ts:34-40"
+              ],
+              "tokensReturned": 1951,
+              "fullFileTokens": 15164,
+              "tokensSaved": 13213,
+              "savingsPct": 87.1,
+              "latencyMs": 4.1
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/proxy/compaction.ts:146-167",
+                "benchmark/sync-pack/queries.ts:13-25",
+                "src/proxy/rewriter.ts:181-225",
+                "src/proxy/compaction.ts:34-113",
+                "test/core-memory.test.ts:73-176",
+                "src/index/session-store.ts:433-464",
+                "src/index/session-store.ts:363-399",
+                "src/cli.ts:587-650",
+                "test/compaction.test.ts:66-71"
+              ],
+              "tokensReturned": 3923,
+              "fullFileTokens": 23124,
+              "tokensSaved": 19201,
+              "savingsPct": 83,
+              "latencyMs": 4.9
+            }
+          },
+          {
+            "query": "start the mcp server over stdio",
+            "expected": [
+              "src/mcp/stdio.ts"
+            ],
+            "top5Files": [
+              "README.md",
+              "test/mcp-stdio.test.ts",
+              "src/cli.ts",
+              "src/mcp/stdio.ts",
+              "src/doctor.ts"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 15859,
+            "top1FileHit": false,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 6,
+              "citations": [
+                "README.md:216-247",
+                "test/mcp-stdio.test.ts:19-64",
+                "src/cli.ts:504-530",
+                "src/cli.ts:203-221",
+                "README.md:20-36",
+                "src/mcp/stdio.ts:11-47",
+                "src/doctor.ts:322-333",
+                "benchmark/sync-pack/queries.ts:13-14"
+              ],
+              "tokensReturned": 1951,
+              "fullFileTokens": 16732,
+              "tokensSaved": 14781,
+              "savingsPct": 88.3,
+              "latencyMs": 4
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 6,
+              "citations": [
+                "README.md:216-247",
+                "test/mcp-stdio.test.ts:1-90",
+                "src/cli.ts:504-530",
+                "src/cli.ts:203-221",
+                "README.md:20-36",
+                "src/mcp/stdio.ts:1-47",
+                "src/doctor.ts:322-333",
+                "benchmark/sync-pack/queries.ts:13-25",
+                "benchmark/run-realworld-ab.ts:306-344",
+                "README.md:127-171",
+                "benchmark/run-droid-ab.ts:200-233",
+                "test/doctor.test.ts:148-151",
+                "benchmark/run-realworld-ab.ts:281-283"
+              ],
+              "tokensReturned": 3935,
+              "fullFileTokens": 33617,
+              "tokensSaved": 29682,
+              "savingsPct": 88.3,
+              "latencyMs": 5.6
+            }
+          },
+          {
+            "query": "sqlite session database tables for chunks and entities",
+            "expected": [
+              "src/index/session-store.ts"
+            ],
+            "top5Files": [
+              "benchmark/sync-pack/queries.ts",
+              "src/proxy/rewriter.ts",
+              "src/doctor.ts",
+              "test/session-store.test.ts",
+              "ARCHITECTURE.md"
+            ],
+            "top5FilesHit": false,
+            "top5FilesTokens": 14272,
+            "top1FileHit": false,
+            "pack2000": {
+              "hit": false,
+              "firstHitRank": null,
+              "citations": [
+                "benchmark/sync-pack/queries.ts:13-25",
+                "src/proxy/rewriter.ts:116-148",
+                "src/doctor.ts:100-142",
+                "test/session-store.test.ts:99-144",
+                "ARCHITECTURE.md:9-20"
+              ],
+              "tokensReturned": 1945,
+              "fullFileTokens": 14272,
+              "tokensSaved": 12327,
+              "savingsPct": 86.4,
+              "latencyMs": 3.6
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 9,
+              "citations": [
+                "benchmark/sync-pack/queries.ts:13-25",
+                "src/proxy/rewriter.ts:116-148",
+                "src/doctor.ts:100-142",
+                "test/session-store.test.ts:99-144",
+                "ARCHITECTURE.md:9-20",
+                "test/doctor.test.ts:107-126",
+                "src/proxy/rewriter.ts:181-225",
+                "test/task-profiler.test.ts:63-97",
+                "src/index/session-store.ts:492-566",
+                "src/index/session-store.ts:125-158",
+                "src/proxy/rewriter.ts:429-445",
+                "test/entity-extractor.test.ts:28-31"
+              ],
+              "tokensReturned": 3947,
+              "fullFileTokens": 23799,
+              "tokensSaved": 19852,
+              "savingsPct": 83.4,
+              "latencyMs": 5.6
+            }
+          },
+          {
+            "query": "classify the task and build a profile from the user prompt",
+            "expected": [
+              "src/proxy/task-profiler.ts"
+            ],
+            "top5Files": [
+              "src/proxy/rewriter.ts",
+              "benchmark/sync-pack/queries.ts",
+              "src/cli.ts",
+              "test/task-profiler.test.ts",
+              "src/local-llm/openai-compatible.ts"
+            ],
+            "top5FilesHit": false,
+            "top5FilesTokens": 16948,
+            "top1FileHit": false,
+            "pack2000": {
+              "hit": false,
+              "firstHitRank": null,
+              "citations": [
+                "src/proxy/rewriter.ts:181-225",
+                "src/proxy/rewriter.ts:322-346",
+                "benchmark/sync-pack/queries.ts:26-38",
+                "src/cli.ts:329-337",
+                "test/task-profiler.test.ts:1-31",
+                "src/proxy/rewriter.ts:277-293",
+                "src/cli.ts:372-374",
+                "test/task-profiler.test.ts:63-69"
+              ],
+              "tokensReturned": 1976,
+              "fullFileTokens": 14829,
+              "tokensSaved": 12853,
+              "savingsPct": 86.7,
+              "latencyMs": 2.6
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 11,
+              "citations": [
+                "src/proxy/rewriter.ts:181-254",
+                "src/proxy/rewriter.ts:322-346",
+                "benchmark/sync-pack/queries.ts:26-38",
+                "src/cli.ts:329-337",
+                "test/task-profiler.test.ts:1-31",
+                "src/proxy/rewriter.ts:277-293",
+                "src/cli.ts:372-382",
+                "test/task-profiler.test.ts:63-97",
+                "src/local-llm/openai-compatible.ts:93-123",
+                "src/proxy/rewrite-controls.ts:113-151",
+                "src/proxy/task-profiler.ts:136-145",
+                "src/proxy/rewrite-controls.ts:43-75"
+              ],
+              "tokensReturned": 3958,
+              "fullFileTokens": 22826,
+              "tokensSaved": 18868,
+              "savingsPct": 82.7,
+              "latencyMs": 3.2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "hono",
+      "source": "/private/tmp/claude-501/bench/repos/hono",
+      "git": {
+        "head": "717dc17cb80bff270ddc557614fe3c3e1b916a1f",
+        "date": "2026-11-27T06:18:35+09:00"
+      },
+      "sync": [
+        {
+          "secrets": "auto",
+          "scanners": [
+            "builtin",
+            "gitleaks"
+          ],
+          "files": 577,
+          "chunks": 2975,
+          "coldSyncMs": 1681.9,
+          "noChangeJustAfterSyncMs": {
+            "n": 20,
+            "median": 40.4,
+            "p95": 56.4,
+            "min": 36.5,
+            "max": 56.4,
+            "mean": 44
+          },
+          "noChangeMs": {
+            "n": 20,
+            "median": 39.1,
+            "p95": 91.1,
+            "min": 36.2,
+            "max": 91.1,
+            "mean": 43.7
+          },
+          "oneFileEditMs": {
+            "n": 10,
+            "median": 73.4,
+            "p95": 78.6,
+            "min": 67.9,
+            "max": 78.6,
+            "mean": 73
+          },
+          "oneFileAddMs": {
+            "n": 5,
+            "median": 63,
+            "p95": 77.1,
+            "min": 62.8,
+            "max": 77.1,
+            "mean": 66
+          },
+          "oneFileDeleteMs": {
+            "n": 5,
+            "median": 37.7,
+            "p95": 41.2,
+            "min": 36.9,
+            "max": 41.2,
+            "mean": 38.2
+          },
+          "tenFileEditMs": {
+            "n": 3,
+            "median": 106.1,
+            "p95": 114.1,
+            "min": 104.7,
+            "max": 114.1,
+            "mean": 108.3
+          },
+          "freshSessionLoadMs": 802.1,
+          "freshSessionHydrated": 576,
+          "forcedFullSyncMs": 1510.9,
+          "redactions": 68,
+          "sensitiveSkipped": 0
+        },
+        {
+          "secrets": "builtin",
+          "scanners": [
+            "builtin"
+          ],
+          "files": 577,
+          "chunks": 2975,
+          "coldSyncMs": 904.2,
+          "noChangeJustAfterSyncMs": {
+            "n": 20,
+            "median": 51.4,
+            "p95": 75.4,
+            "min": 48.5,
+            "max": 75.4,
+            "mean": 53.4
+          },
+          "noChangeMs": {
+            "n": 20,
+            "median": 37.4,
+            "p95": 87.6,
+            "min": 35.6,
+            "max": 87.6,
+            "mean": 40.1
+          },
+          "oneFileEditMs": {
+            "n": 10,
+            "median": 45.4,
+            "p95": 51.3,
+            "min": 39.9,
+            "max": 51.3,
+            "mean": 45
+          },
+          "oneFileAddMs": {
+            "n": 5,
+            "median": 38.5,
+            "p95": 41.7,
+            "min": 37,
+            "max": 41.7,
+            "mean": 39
+          },
+          "oneFileDeleteMs": {
+            "n": 5,
+            "median": 41.3,
+            "p95": 45.9,
+            "min": 40.1,
+            "max": 45.9,
+            "mean": 42.3
+          },
+          "tenFileEditMs": {
+            "n": 3,
+            "median": 65.2,
+            "p95": 74.4,
+            "min": 64.7,
+            "max": 74.4,
+            "mean": 68.1
+          },
+          "freshSessionLoadMs": 808.5,
+          "freshSessionHydrated": 576,
+          "forcedFullSyncMs": 977.2,
+          "redactions": 61,
+          "sensitiveSkipped": 0
+        }
+      ],
+      "pack": {
+        "name": "hono",
+        "chunks": 2975,
+        "summaries": [
+          {
+            "budget": 2000,
+            "queries": 14,
+            "hitRate": 0.857,
+            "meanTokensReturned": 1937,
+            "meanFullFileTokens": 16281,
+            "tokensSavedTotalPct": 88.1,
+            "meanSavingsPct": 82,
+            "latencyMs": {
+              "n": 14,
+              "median": 3.8,
+              "p95": 6.4,
+              "min": 2.6,
+              "max": 6.4,
+              "mean": 4
+            }
+          },
+          {
+            "budget": 4000,
+            "queries": 14,
+            "hitRate": 0.857,
+            "meanTokensReturned": 3917,
+            "meanFullFileTokens": 34747,
+            "tokensSavedTotalPct": 88.7,
+            "meanSavingsPct": 83.4,
+            "latencyMs": {
+              "n": 14,
+              "median": 5.7,
+              "p95": 9.4,
+              "min": 3.4,
+              "max": 9.4,
+              "mean": 6.4
+            }
+          }
+        ],
+        "rankedFiles": {
+          "top1FileHitRate": 0.5,
+          "top5FilesHitRate": 0.857,
+          "meanTop5FilesTokens": 21089
+        },
+        "rows": [
+          {
+            "query": "verify a jwt signature and check the expiry claim",
+            "expected": [
+              "src/utils/jwt/",
+              "src/middleware/jwt/"
+            ],
+            "top5Files": [
+              "src/utils/jwt/jwt.ts",
+              "src/utils/jwt/jwt.test.ts",
+              "src/utils/jwt/types.ts",
+              "src/middleware/jwt/jwt.ts",
+              "src/utils/jwt/jws.ts"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 25154,
+            "top1FileHit": true,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/utils/jwt/jwt.ts:67-136",
+                "src/utils/jwt/jwt.test.ts:204-236",
+                "src/utils/jwt/jwt.test.ts:1196-1309",
+                "src/utils/jwt/types.ts:93-98"
+              ],
+              "tokensReturned": 1907,
+              "fullFileTokens": 21727,
+              "tokensSaved": 19820,
+              "savingsPct": 91.2,
+              "latencyMs": 4.6
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/utils/jwt/jwt.ts:67-136",
+                "src/utils/jwt/jwt.test.ts:204-236",
+                "src/utils/jwt/jwt.test.ts:1196-1309",
+                "src/utils/jwt/types.ts:49-127",
+                "src/middleware/jwt/jwt.ts:1-80",
+                "src/utils/jwt/jws.ts:39-53",
+                "src/middleware/jwk/index.test.ts:1023-1054",
+                "src/utils/jwt/jwt.ts:1-34"
+              ],
+              "tokensReturned": 3864,
+              "fullFileTokens": 35649,
+              "tokensSaved": 31785,
+              "savingsPct": 89.2,
+              "latencyMs": 9.4
+            }
+          },
+          {
+            "query": "reject a request when the body is larger than a maximum size",
+            "expected": [
+              "src/middleware/body-limit/"
+            ],
+            "top5Files": [
+              "src/middleware/cache/index.ts",
+              "src/middleware/body-limit/index.ts",
+              "src/utils/body.test.ts",
+              "src/jsx/dom/index.test.tsx",
+              "adapters/aws-lambda/test/stream-backpressure.test.ts"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 38804,
+            "top1FileHit": false,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 2,
+              "citations": [
+                "src/middleware/cache/index.ts:155-166",
+                "src/middleware/body-limit/index.ts:18-66",
+                "src/utils/body.test.ts:194-229",
+                "src/jsx/dom/index.test.tsx:236-262",
+                "adapters/aws-lambda/test/stream-backpressure.test.ts:45-82",
+                "src/middleware/body-limit/index.test.ts:167-199",
+                "src/middleware/body-limit/index.test.ts:273-284"
+              ],
+              "tokensReturned": 1945,
+              "fullFileTokens": 40846,
+              "tokensSaved": 38901,
+              "savingsPct": 95.2,
+              "latencyMs": 3.3
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 2,
+              "citations": [
+                "src/middleware/cache/index.ts:95-166",
+                "src/middleware/body-limit/index.ts:18-107",
+                "src/utils/body.test.ts:194-229",
+                "src/jsx/dom/index.test.tsx:236-262",
+                "adapters/aws-lambda/test/stream-backpressure.test.ts:45-82",
+                "src/middleware/body-limit/index.test.ts:123-199",
+                "src/middleware/body-limit/index.test.ts:273-291",
+                "src/utils/accept.ts:242-268",
+                "src/middleware/cache/index.test.ts:806-847",
+                "src/jsx/components.test.tsx:657-695"
+              ],
+              "tokensReturned": 3884,
+              "fullFileTokens": 59674,
+              "tokensSaved": 55790,
+              "savingsPct": 93.5,
+              "latencyMs": 5.3
+            }
+          },
+          {
+            "query": "set cors allow origin headers and answer preflight requests",
+            "expected": [
+              "src/middleware/cors/"
+            ],
+            "top5Files": [
+              "src/middleware/cors/index.test.ts",
+              "src/middleware/cors/index.ts",
+              "src/middleware/timing/index.test.ts",
+              "src/middleware/csrf/index.ts",
+              "adapters/lambda-edge/test/index.test.ts"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 16769,
+            "top1FileHit": true,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/middleware/cors/index.test.ts:174-206",
+                "src/middleware/cors/index.test.ts:488-532",
+                "src/middleware/cors/index.ts:24-88",
+                "src/middleware/cors/index.test.ts:1-60",
+                "src/middleware/cors/index.ts:101-104"
+              ],
+              "tokensReturned": 1926,
+              "fullFileTokens": 5503,
+              "tokensSaved": 3577,
+              "savingsPct": 65,
+              "latencyMs": 3.6
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/middleware/cors/index.test.ts:174-206",
+                "src/middleware/cors/index.test.ts:488-532",
+                "src/middleware/cors/index.ts:1-88",
+                "src/middleware/cors/index.test.ts:1-60",
+                "src/middleware/cors/index.ts:101-146",
+                "src/middleware/timing/index.test.ts:149-242",
+                "src/middleware/csrf/index.ts:32-62",
+                "adapters/lambda-edge/test/index.test.ts:883-914",
+                "src/middleware/timing/timing.ts:76-133",
+                "adapters/lambda-edge/test/index.test.ts:374-386"
+              ],
+              "tokensReturned": 3923,
+              "fullFileTokens": 18540,
+              "tokensSaved": 14617,
+              "savingsPct": 78.8,
+              "latencyMs": 5.3
+            }
+          },
+          {
+            "query": "compose middleware handlers into a chain that calls next",
+            "expected": [
+              "src/compose.ts"
+            ],
+            "top5Files": [
+              "src/compose.ts",
+              "src/middleware/combine/index.ts",
+              "src/compose.test.ts",
+              "src/middleware/combine/index.test.ts",
+              "src/client/types.ts"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 12951,
+            "top1FileHit": true,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/compose.ts:1-24",
+                "src/middleware/combine/index.ts:110-132",
+                "src/compose.test.ts:78-123",
+                "src/compose.test.ts:602-650",
+                "src/compose.test.ts:1-43",
+                "src/compose.test.ts:322-367",
+                "src/middleware/combine/index.test.ts:229-254"
+              ],
+              "tokensReturned": 1952,
+              "fullFileTokens": 9707,
+              "tokensSaved": 7755,
+              "savingsPct": 79.9,
+              "latencyMs": 4.8
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/compose.ts:1-73",
+                "src/middleware/combine/index.ts:110-132",
+                "src/compose.test.ts:78-123",
+                "src/compose.test.ts:602-650",
+                "src/compose.test.ts:1-43",
+                "src/compose.test.ts:322-367",
+                "src/middleware/combine/index.test.ts:183-270",
+                "src/client/types.ts:294-347",
+                "src/middleware/combine/index.ts:1-39",
+                "src/helper/factory/index.test.ts:72-109",
+                "src/router/reg-exp-router/router.ts:99-119",
+                "adapters/deno/test/serve-static.test.ts:1-4"
+              ],
+              "tokensReturned": 3929,
+              "fullFileTokens": 18229,
+              "tokensSaved": 14300,
+              "savingsPct": 78.4,
+              "latencyMs": 5.4
+            }
+          },
+          {
+            "query": "parse the cookie header into name and value pairs",
+            "expected": [
+              "src/utils/cookie.ts",
+              "src/helper/cookie/"
+            ],
+            "top5Files": [
+              "src/utils/cookie.ts",
+              "src/utils/cookie.test.ts",
+              "src/client/client.test.ts",
+              "src/utils/accept.test.ts",
+              "docs/MIGRATION.md"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 30369,
+            "top1FileHit": true,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/utils/cookie.ts:110-173",
+                "src/utils/cookie.test.ts:1-36",
+                "src/utils/cookie.test.ts:139-169",
+                "src/client/client.test.ts:556-601",
+                "src/utils/accept.test.ts:27-58",
+                "docs/MIGRATION.md:217-227"
+              ],
+              "tokensReturned": 1956,
+              "fullFileTokens": 30369,
+              "tokensSaved": 28413,
+              "savingsPct": 93.6,
+              "latencyMs": 4.8
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/utils/cookie.ts:110-173",
+                "src/utils/cookie.test.ts:1-62",
+                "src/utils/cookie.test.ts:139-169",
+                "src/client/client.test.ts:556-601",
+                "src/utils/accept.test.ts:27-58",
+                "docs/MIGRATION.md:217-276",
+                "src/request.ts:185-212",
+                "src/utils/cookie.test.ts:241-261",
+                "src/helper/cookie/index.ts:78-145",
+                "src/middleware/language/language.ts:47-77",
+                "adapters/aws-lambda/test/stream.test.ts:52-55"
+              ],
+              "tokensReturned": 3941,
+              "fullFileTokens": 37869,
+              "tokensSaved": 33928,
+              "savingsPct": 89.6,
+              "latencyMs": 7.8
+            }
+          },
+          {
+            "query": "throw an http error with a status code and a custom response",
+            "expected": [
+              "src/http-exception.ts"
+            ],
+            "top5Files": [
+              "src/http-exception.ts",
+              "src/hono.test.ts",
+              "src/http-exception.test.ts",
+              "adapters/vercel/src/handler.test.ts",
+              "src/adapter/vercel/handler.test.ts"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 32040,
+            "top1FileHit": true,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/http-exception.ts:1-60",
+                "src/hono.test.ts:1535-1583",
+                "src/hono.test.ts:1483-1523",
+                "src/hono.test.ts:1392-1443",
+                "src/http-exception.test.ts:1-45",
+                "adapters/vercel/src/handler.test.ts:1-17"
+              ],
+              "tokensReturned": 1966,
+              "fullFileTokens": 31773,
+              "tokensSaved": 29807,
+              "savingsPct": 93.8,
+              "latencyMs": 3.6
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/http-exception.ts:1-60",
+                "src/hono.test.ts:1483-1583",
+                "src/hono.test.ts:1392-1443",
+                "src/http-exception.test.ts:1-45",
+                "adapters/vercel/src/handler.test.ts:1-38",
+                "src/adapter/vercel/handler.test.ts:1-38",
+                "src/middleware/cache/index.test.ts:199-245",
+                "src/client/types.ts:348-393",
+                "src/types.test.ts:2532-2563",
+                "adapters/aws-lambda/test/index.test.ts:440-456",
+                "src/middleware/timeout/index.test.ts:43-63"
+              ],
+              "tokensReturned": 3943,
+              "fullFileTokens": 87051,
+              "tokensSaved": 83108,
+              "savingsPct": 95.5,
+              "latencyMs": 6.7
+            }
+          },
+          {
+            "query": "match url paths with a trie based router",
+            "expected": [
+              "src/router/trie-router/"
+            ],
+            "top5Files": [
+              "src/router/reg-exp-router/router.ts",
+              "src/router/trie-router/router.ts",
+              "src/router/linear-router/router.ts",
+              "src/router/trie-router/router.test.ts",
+              "src/router/reg-exp-router/router.test.ts"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 5264,
+            "top1FileHit": false,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 3,
+              "citations": [
+                "src/router/reg-exp-router/router.ts:120-141",
+                "src/router/reg-exp-router/router.ts:54-117",
+                "src/router/trie-router/router.ts:1-18",
+                "src/router/linear-router/router.ts:1-24",
+                "src/router/trie-router/router.test.ts:1-44",
+                "src/router/reg-exp-router/router.test.ts:187-222"
+              ],
+              "tokensReturned": 1957,
+              "fullFileTokens": 5264,
+              "tokensSaved": 3307,
+              "savingsPct": 62.8,
+              "latencyMs": 2.8
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 2,
+              "citations": [
+                "src/router/reg-exp-router/router.ts:54-141",
+                "src/router/trie-router/router.ts:1-18",
+                "src/router/linear-router/router.ts:1-24",
+                "src/router/trie-router/router.test.ts:1-44",
+                "src/router/reg-exp-router/router.test.ts:149-246",
+                "benchmarks/routers/src/hono.mts:1-22",
+                "benchmarks/routers-deno/src/hono.mts:1-22",
+                "src/router/reg-exp-router/trie.ts:1-60",
+                "src/router/reg-exp-router/prepared-router.test.ts:37-81"
+              ],
+              "tokensReturned": 3900,
+              "fullFileTokens": 7515,
+              "tokensSaved": 3615,
+              "savingsPct": 48.1,
+              "latencyMs": 3.4
+            }
+          },
+          {
+            "query": "read the username and password from the basic authorization header",
+            "expected": [
+              "src/middleware/basic-auth/",
+              "src/utils/basic-auth.ts"
+            ],
+            "top5Files": [
+              "src/utils/basic-auth.test.ts",
+              "src/middleware/basic-auth/index.test.ts",
+              "src/middleware/basic-auth/index.ts",
+              "runtime-tests/node/index.test.ts",
+              "runtime-tests/deno/middleware.test.tsx"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 7964,
+            "top1FileHit": false,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 2,
+              "citations": [
+                "src/utils/basic-auth.test.ts:1-56",
+                "src/middleware/basic-auth/index.test.ts:1-72",
+                "src/middleware/basic-auth/index.test.ts:409-474",
+                "src/middleware/basic-auth/index.test.ts:328-358",
+                "src/middleware/basic-auth/index.ts:67-111"
+              ],
+              "tokensReturned": 1951,
+              "fullFileTokens": 5049,
+              "tokensSaved": 3098,
+              "savingsPct": 61.4,
+              "latencyMs": 3.9
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 2,
+              "citations": [
+                "src/utils/basic-auth.test.ts:1-56",
+                "src/middleware/basic-auth/index.test.ts:1-72",
+                "src/middleware/basic-auth/index.test.ts:409-474",
+                "src/middleware/basic-auth/index.test.ts:328-358",
+                "src/middleware/basic-auth/index.ts:31-160",
+                "runtime-tests/node/index.test.ts:41-87",
+                "runtime-tests/deno/middleware.test.tsx:1-45",
+                "adapters/lambda-edge/test/index.test.ts:60-83",
+                "runtime-tests/fastly/index.test.ts:56-99",
+                "src/utils/basic-auth.ts:1-6"
+              ],
+              "tokensReturned": 3922,
+              "fullFileTokens": 15462,
+              "tokensSaved": 11540,
+              "savingsPct": 74.6,
+              "latencyMs": 7.2
+            }
+          },
+          {
+            "query": "store responses with the cache api and respect cache control",
+            "expected": [
+              "src/middleware/cache/"
+            ],
+            "top5Files": [
+              "src/middleware/cache/index.test.ts",
+              "src/middleware/cache/index.ts",
+              "src/middleware/compress/index.ts",
+              "src/utils/headers.ts",
+              "src/middleware/etag/index.ts"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 17826,
+            "top1FileHit": true,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/middleware/cache/index.test.ts:768-805",
+                "src/middleware/cache/index.test.ts:434-568",
+                "src/middleware/cache/index.ts:155-166",
+                "src/middleware/cache/index.ts:1-24"
+              ],
+              "tokensReturned": 1929,
+              "fullFileTokens": 12864,
+              "tokensSaved": 10935,
+              "savingsPct": 85,
+              "latencyMs": 6.4
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/middleware/cache/index.test.ts:768-805",
+                "src/middleware/cache/index.test.ts:434-568",
+                "src/middleware/cache/index.ts:155-166",
+                "src/middleware/cache/index.ts:1-50",
+                "src/middleware/compress/index.ts:131-144",
+                "src/utils/headers.ts:1-66",
+                "src/middleware/etag/index.ts:1-54",
+                "src/middleware/etag/index.test.ts:398-429",
+                "src/middleware/cache/index.ts:230-265",
+                "src/helper/streaming/sse.ts:73-92"
+              ],
+              "tokensReturned": 3943,
+              "fullFileTokens": 23520,
+              "tokensSaved": 19577,
+              "savingsPct": 83.2,
+              "latencyMs": 9.3
+            }
+          },
+          {
+            "query": "attach a unique request id header to every request",
+            "expected": [
+              "src/middleware/request-id/"
+            ],
+            "top5Files": [
+              "src/helper/css/common.ts",
+              "src/request/constants.ts",
+              "src/helper/css/common.case.test.tsx",
+              "src/middleware/combine/index.test.ts",
+              "src/middleware/request-id/request-id.ts"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 10617,
+            "top1FileHit": false,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 5,
+              "citations": [
+                "src/helper/css/common.ts:1-51",
+                "src/request/constants.ts:1-1",
+                "src/helper/css/common.case.test.tsx:427-440",
+                "src/middleware/combine/index.test.ts:229-270",
+                "src/middleware/request-id/request-id.ts:1-59",
+                "src/middleware/request-id/index.test.ts:142-168",
+                "src/middleware/cache/index.ts:155-166"
+              ],
+              "tokensReturned": 1928,
+              "fullFileTokens": 14872,
+              "tokensSaved": 12944,
+              "savingsPct": 87,
+              "latencyMs": 3
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 5,
+              "citations": [
+                "src/helper/css/common.ts:1-51",
+                "src/request/constants.ts:1-1",
+                "src/helper/css/common.case.test.tsx:427-440",
+                "src/middleware/combine/index.test.ts:183-270",
+                "src/middleware/request-id/request-id.ts:1-59",
+                "src/middleware/request-id/index.test.ts:142-168",
+                "src/middleware/cache/index.ts:155-166",
+                "src/middleware/secure-headers/index.test.ts:693-709",
+                "src/validator/validator.test.ts:865-912",
+                "src/middleware/request-id/index.test.ts:62-96",
+                "src/client/client.test.ts:602-662",
+                "src/middleware/method-not-allowed/index.test.ts:1-39"
+              ],
+              "tokensReturned": 3944,
+              "fullFileTokens": 49806,
+              "tokensSaved": 45862,
+              "savingsPct": 92.1,
+              "latencyMs": 5.5
+            }
+          },
+          {
+            "query": "compress the response body with gzip or deflate",
+            "expected": [
+              "src/middleware/compress/"
+            ],
+            "top5Files": [
+              "src/helper/accepts/accepts.test.ts",
+              "src/middleware/compress/index.test.ts",
+              "src/middleware/compress/index.ts",
+              "adapters/aws-lambda/src/handler.test.ts",
+              "src/adapter/aws-lambda/handler.test.ts"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 21528,
+            "top1FileHit": false,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 2,
+              "citations": [
+                "src/helper/accepts/accepts.test.ts:335-365",
+                "src/middleware/compress/index.test.ts:546-560",
+                "src/middleware/compress/index.ts:48-73",
+                "src/middleware/compress/index.test.ts:121-181",
+                "src/middleware/compress/index.test.ts:440-474",
+                "adapters/aws-lambda/src/handler.test.ts:121-143"
+              ],
+              "tokensReturned": 1952,
+              "fullFileTokens": 15667,
+              "tokensSaved": 13715,
+              "savingsPct": 87.5,
+              "latencyMs": 5.2
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 2,
+              "citations": [
+                "src/helper/accepts/accepts.test.ts:307-365",
+                "src/middleware/compress/index.test.ts:546-560",
+                "src/middleware/compress/index.ts:1-73",
+                "src/middleware/compress/index.test.ts:121-181",
+                "src/middleware/compress/index.test.ts:440-474",
+                "adapters/aws-lambda/src/handler.test.ts:121-151",
+                "src/adapter/aws-lambda/handler.test.ts:121-151",
+                "src/middleware/compress/index.ts:105-130",
+                "src/middleware/serve-static/index.test.ts:254-293",
+                "adapters/lambda-edge/src/handler.test.ts:330-374"
+              ],
+              "tokensReturned": 3889,
+              "fullFileTokens": 29130,
+              "tokensSaved": 25241,
+              "savingsPct": 86.6,
+              "latencyMs": 7.8
+            }
+          },
+          {
+            "query": "send content security policy and x frame options headers",
+            "expected": [
+              "src/middleware/secure-headers/"
+            ],
+            "top5Files": [
+              "src/middleware/secure-headers/index.test.ts",
+              "src/middleware/secure-headers/secure-headers.ts",
+              "adapters/lambda-edge/test/index.test.ts",
+              "src/utils/headers.ts",
+              "src/middleware/secure-headers/index.ts"
+            ],
+            "top5FilesHit": true,
+            "top5FilesTokens": 18013,
+            "top1FileHit": true,
+            "pack2000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/middleware/secure-headers/index.test.ts:655-709",
+                "src/middleware/secure-headers/secure-headers.ts:18-127",
+                "src/middleware/secure-headers/secure-headers.ts:182-223"
+              ],
+              "tokensReturned": 1899,
+              "fullFileTokens": 8913,
+              "tokensSaved": 7014,
+              "savingsPct": 78.7,
+              "latencyMs": 4.2
+            },
+            "pack4000": {
+              "hit": true,
+              "firstHitRank": 1,
+              "citations": [
+                "src/middleware/secure-headers/index.test.ts:655-709",
+                "src/middleware/secure-headers/secure-headers.ts:18-127",
+                "src/middleware/secure-headers/secure-headers.ts:182-223",
+                "src/middleware/secure-headers/index.test.ts:21-42",
+                "src/middleware/secure-headers/index.test.ts:64-86",
+                "adapters/lambda-edge/test/index.test.ts:253-298",
+                "adapters/lambda-edge/test/index.test.ts:814-858",
+                "adapters/lambda-edge/test/index.test.ts:960-1004",
+                "src/utils/headers.ts:67-134",
+                "src/utils/headers.ts:266-277"
+              ],
+              "tokensReturned": 3920,
+              "fullFileTokens": 17948,
+              "tokensSaved": 14028,
+              "savingsPct": 78.2,
+              "latencyMs": 5.4
+            }
+          },
+          {
+            "query": "stream server sent events to the client",
+            "expected": [
+              "src/helper/streaming/"
+            ],
+            "top5Files": [
+              "src/middleware/compress/index.test.ts",
+              "adapters/cloudflare-workers/src/websocket.ts",
+              "src/adapter/cloudflare-workers/websocket.ts",
+              "runtime-tests/node/index.test.ts",
+              "adapters/bun/src/websocket.ts"
+            ],
+            "top5FilesHit": false,
+            "top5FilesTokens": 9051,
+            "top1FileHit": false,
+            "pack2000": {
+              "hit": false,
+              "firstHitRank": null,
+              "citations": [
+                "src/middleware/compress/index.test.ts:182-209",
+                "adapters/cloudflare-workers/src/websocket.ts:1-53",
+                "src/adapter/cloudflare-workers/websocket.ts:1-56",
+                "runtime-tests/node/index.test.ts:1-40",
+                "adapters/bun/src/websocket.ts:1-29",
+                "adapters/bun/src/websocket.ts:62-77"
+              ],
+              "tokensReturned": 1926,
+              "fullFileTokens": 9051,
+              "tokensSaved": 7125,
+              "savingsPct": 78.7,
+              "latencyMs": 2.6
+            },
+            "pack4000": {
+              "hit": false,
+              "firstHitRank": null,
+              "citations": [
+                "src/middleware/compress/index.test.ts:182-209",
+                "adapters/cloudflare-workers/src/websocket.ts:1-53",
+                "src/adapter/cloudflare-workers/websocket.ts:1-56",
+                "runtime-tests/node/index.test.ts:1-40",
+                "adapters/bun/src/websocket.ts:1-29",
+                "adapters/bun/src/websocket.ts:62-102",
+                "src/adapter/bun/websocket.ts:1-86",
+                "runtime-tests/deno/stream.test.ts:53-115",
+                "src/middleware/body-limit/index.test.ts:49-88",
+                "src/client/client.test.ts:429-475"
+              ],
+              "tokensReturned": 3895,
+              "fullFileTokens": 29972,
+              "tokensSaved": 26077,
+              "savingsPct": 87,
+              "latencyMs": 4.6
+            }
+          },
+          {
+            "query": "context helpers that build json and text responses",
+            "expected": [
+              "src/context.ts"
+            ],
+            "top5Files": [
+              "src/client/utils.test.ts",
+              "src/compose.test.ts",
+              "src/middleware/pretty-json/index.test.ts",
+              "src/middleware/compress/index.test.ts",
+              "src/types.test.ts"
+            ],
+            "top5FilesHit": false,
+            "top5FilesTokens": 48895,
+            "top1FileHit": false,
+            "pack2000": {
+              "hit": false,
+              "firstHitRank": null,
+              "citations": [
+                "src/client/utils.test.ts:434-451",
+                "src/compose.test.ts:78-160",
+                "src/middleware/pretty-json/index.test.ts:91-175",
+                "src/compose.test.ts:241-279",
+                "src/middleware/compress/index.test.ts:182-191"
+              ],
+              "tokensReturned": 1924,
+              "fullFileTokens": 16324,
+              "tokensSaved": 14400,
+              "savingsPct": 88.2,
+              "latencyMs": 2.8
+            },
+            "pack4000": {
+              "hit": false,
+              "firstHitRank": null,
+              "citations": [
+                "src/client/utils.test.ts:434-451",
+                "src/compose.test.ts:78-160",
+                "src/middleware/pretty-json/index.test.ts:91-175",
+                "src/compose.test.ts:241-279",
+                "src/middleware/compress/index.test.ts:155-209",
+                "src/compose.test.ts:1-43",
+                "src/types.test.ts:2584-2615",
+                "src/types.test.ts:3498-3527",
+                "src/middleware/compress/index.test.ts:372-406",
+                "src/jsx/dom/render.ts:41-67"
+              ],
+              "tokensReturned": 3934,
+              "fullFileTokens": 56098,
+              "tokensSaved": 52164,
+              "savingsPct": 93,
+              "latencyMs": 5.8
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

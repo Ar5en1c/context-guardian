@@ -1,0 +1,1996 @@
+{
+  "metadata": {
+    "generatedAt": "2026-12-01T06:24:33.558Z",
+    "version": "0.4.0",
+    "repeats": 1,
+    "nodeVersion": "v25.0.0",
+    "platform": "darwin",
+    "scenarioCount": 3,
+    "competitiveArms": [
+      "repomix_actual",
+      "serena_actual"
+    ]
+  },
+  "scenarios": [
+    {
+      "id": "small-clean-fix",
+      "title": "Small clean bug fix request",
+      "category": "negative",
+      "contextSize": "small",
+      "expectedBehavior": "should_not_help",
+      "contextTokens": 74,
+      "groundTruthCount": 2,
+      "baseline": {
+        "accuracy": {
+          "n": 1,
+          "mean": 1,
+          "std": 0,
+          "ci95_low": 1,
+          "ci95_high": 1,
+          "min": 1,
+          "max": 1,
+          "values": [
+            1
+          ]
+        },
+        "inputTokens": {
+          "n": 1,
+          "mean": 74,
+          "std": 0,
+          "ci95_low": 74,
+          "ci95_high": 74,
+          "min": 74,
+          "max": 74,
+          "values": [
+            74
+          ]
+        },
+        "latencyMs": {
+          "n": 1,
+          "mean": 0.09966700000001083,
+          "std": 0,
+          "ci95_low": 0.09966700000001083,
+          "ci95_high": 0.09966700000001083,
+          "min": 0.09966700000001083,
+          "max": 0.09966700000001083,
+          "values": [
+            0.09966700000001083
+          ]
+        }
+      },
+      "fullRewrite": {
+        "accuracy": {
+          "n": 1,
+          "mean": 1,
+          "std": 0,
+          "ci95_low": 1,
+          "ci95_high": 1,
+          "min": 1,
+          "max": 1,
+          "values": [
+            1
+          ]
+        },
+        "outputTokens": {
+          "n": 1,
+          "mean": 74,
+          "std": 0,
+          "ci95_low": 74,
+          "ci95_high": 74,
+          "min": 74,
+          "max": 74,
+          "values": [
+            74
+          ]
+        },
+        "latencyMs": {
+          "n": 1,
+          "mean": 3.4190830000000005,
+          "std": 0,
+          "ci95_low": 3.4190830000000005,
+          "ci95_high": 3.4190830000000005,
+          "min": 3.4190830000000005,
+          "max": 3.4190830000000005,
+          "values": [
+            3.4190830000000005
+          ]
+        },
+        "intercepted": false
+      },
+      "retrieval": {
+        "fullHitRate": {
+          "n": 1,
+          "mean": 1,
+          "std": 0,
+          "ci95_low": 1,
+          "ci95_high": 1,
+          "min": 1,
+          "max": 1,
+          "values": [
+            1
+          ]
+        },
+        "liteHitRate": {
+          "n": 1,
+          "mean": 1,
+          "std": 0,
+          "ci95_low": 1,
+          "ci95_high": 1,
+          "min": 1,
+          "max": 1,
+          "values": [
+            1
+          ]
+        },
+        "flatHitRate": {
+          "n": 1,
+          "mean": 1,
+          "std": 0,
+          "ci95_low": 1,
+          "ci95_high": 1,
+          "min": 1,
+          "max": 1,
+          "values": [
+            1
+          ]
+        },
+        "fullVsFlat": {
+          "n": 1,
+          "mean": 0,
+          "std": 0,
+          "ci95_low": 0,
+          "ci95_high": 0,
+          "min": 0,
+          "max": 0,
+          "values": [
+            0
+          ]
+        },
+        "liteVsFlat": {
+          "n": 1,
+          "mean": 0,
+          "std": 0,
+          "ci95_low": 0,
+          "ci95_high": 0,
+          "min": 0,
+          "max": 0,
+          "values": [
+            0
+          ]
+        },
+        "fullVsLite": {
+          "n": 1,
+          "mean": 0,
+          "std": 0,
+          "ci95_low": 0,
+          "ci95_high": 0,
+          "min": 0,
+          "max": 0,
+          "values": [
+            0
+          ]
+        }
+      },
+      "competitive": {
+        "repomix_actual": {
+          "availableRuns": 1,
+          "totalRuns": 1,
+          "hitRate": {
+            "n": 1,
+            "mean": 1,
+            "std": 0,
+            "ci95_low": 1,
+            "ci95_high": 1,
+            "min": 1,
+            "max": 1,
+            "values": [
+              1
+            ]
+          },
+          "latencyMs": {
+            "n": 1,
+            "mean": 672.194834,
+            "std": 0,
+            "ci95_low": 672.194834,
+            "ci95_high": 672.194834,
+            "min": 672.194834,
+            "max": 672.194834,
+            "values": [
+              672.194834
+            ]
+          },
+          "note": "Packed 2 files (280 chars)"
+        },
+        "serena_actual": {
+          "availableRuns": 0,
+          "totalRuns": 1,
+          "note": "SERENA_MCP_URL is not configured"
+        }
+      },
+      "comparison": {
+        "tokenReduction": {
+          "n": 1,
+          "mean": 0,
+          "std": 0,
+          "ci95_low": 0,
+          "ci95_high": 0,
+          "min": 0,
+          "max": 0,
+          "values": [
+            0
+          ]
+        },
+        "accuracyDelta": {
+          "n": 1,
+          "mean": 0,
+          "std": 0,
+          "ci95_low": 0,
+          "ci95_high": 0,
+          "min": 0,
+          "max": 0,
+          "values": [
+            0
+          ]
+        },
+        "latencyRatio": {
+          "n": 1,
+          "mean": 34.3050658693412,
+          "std": 0,
+          "ci95_low": 34.3050658693412,
+          "ci95_high": 34.3050658693412,
+          "min": 34.3050658693412,
+          "max": 34.3050658693412,
+          "values": [
+            34.3050658693412
+          ]
+        }
+      }
+    },
+    {
+      "id": "medium-auth-incident",
+      "title": "Medium auth timeout incident",
+      "category": "debugging",
+      "contextSize": "medium",
+      "expectedBehavior": "marginal",
+      "contextTokens": 3628,
+      "groundTruthCount": 6,
+      "baseline": {
+        "accuracy": {
+          "n": 1,
+          "mean": 1,
+          "std": 0,
+          "ci95_low": 1,
+          "ci95_high": 1,
+          "min": 1,
+          "max": 1,
+          "values": [
+            1
+          ]
+        },
+        "inputTokens": {
+          "n": 1,
+          "mean": 3628,
+          "std": 0,
+          "ci95_low": 3628,
+          "ci95_high": 3628,
+          "min": 3628,
+          "max": 3628,
+          "values": [
+            3628
+          ]
+        },
+        "latencyMs": {
+          "n": 1,
+          "mean": 0.1265409999999747,
+          "std": 0,
+          "ci95_low": 0.1265409999999747,
+          "ci95_high": 0.1265409999999747,
+          "min": 0.1265409999999747,
+          "max": 0.1265409999999747,
+          "values": [
+            0.1265409999999747
+          ]
+        }
+      },
+      "fullRewrite": {
+        "accuracy": {
+          "n": 1,
+          "mean": 1,
+          "std": 0,
+          "ci95_low": 1,
+          "ci95_high": 1,
+          "min": 1,
+          "max": 1,
+          "values": [
+            1
+          ]
+        },
+        "outputTokens": {
+          "n": 1,
+          "mean": 889,
+          "std": 0,
+          "ci95_low": 889,
+          "ci95_high": 889,
+          "min": 889,
+          "max": 889,
+          "values": [
+            889
+          ]
+        },
+        "latencyMs": {
+          "n": 1,
+          "mean": 15.662208000000078,
+          "std": 0,
+          "ci95_low": 15.662208000000078,
+          "ci95_high": 15.662208000000078,
+          "min": 15.662208000000078,
+          "max": 15.662208000000078,
+          "values": [
+            15.662208000000078
+          ]
+        },
+        "intercepted": true
+      },
+      "retrieval": {
+        "fullHitRate": {
+          "n": 1,
+          "mean": 1,
+          "std": 0,
+          "ci95_low": 1,
+          "ci95_high": 1,
+          "min": 1,
+          "max": 1,
+          "values": [
+            1
+          ]
+        },
+        "liteHitRate": {
+          "n": 1,
+          "mean": 1,
+          "std": 0,
+          "ci95_low": 1,
+          "ci95_high": 1,
+          "min": 1,
+          "max": 1,
+          "values": [
+            1
+          ]
+        },
+        "flatHitRate": {
+          "n": 1,
+          "mean": 0.8333333333333334,
+          "std": 0,
+          "ci95_low": 0.8333333333333334,
+          "ci95_high": 0.8333333333333334,
+          "min": 0.8333333333333334,
+          "max": 0.8333333333333334,
+          "values": [
+            0.8333333333333334
+          ]
+        },
+        "fullVsFlat": {
+          "n": 1,
+          "mean": 0.16666666666666663,
+          "std": 0,
+          "ci95_low": 0.16666666666666663,
+          "ci95_high": 0.16666666666666663,
+          "min": 0.16666666666666663,
+          "max": 0.16666666666666663,
+          "values": [
+            0.16666666666666663
+          ]
+        },
+        "liteVsFlat": {
+          "n": 1,
+          "mean": 0.16666666666666663,
+          "std": 0,
+          "ci95_low": 0.16666666666666663,
+          "ci95_high": 0.16666666666666663,
+          "min": 0.16666666666666663,
+          "max": 0.16666666666666663,
+          "values": [
+            0.16666666666666663
+          ]
+        },
+        "fullVsLite": {
+          "n": 1,
+          "mean": 0,
+          "std": 0,
+          "ci95_low": 0,
+          "ci95_high": 0,
+          "min": 0,
+          "max": 0,
+          "values": [
+            0
+          ]
+        }
+      },
+      "competitive": {
+        "repomix_actual": {
+          "availableRuns": 1,
+          "totalRuns": 1,
+          "hitRate": {
+            "n": 1,
+            "mean": 0.8333333333333334,
+            "std": 0,
+            "ci95_low": 0.8333333333333334,
+            "ci95_high": 0.8333333333333334,
+            "min": 0.8333333333333334,
+            "max": 0.8333333333333334,
+            "values": [
+              0.8333333333333334
+            ]
+          },
+          "latencyMs": {
+            "n": 1,
+            "mean": 726.0843340000001,
+            "std": 0,
+            "ci95_low": 726.0843340000001,
+            "ci95_high": 726.0843340000001,
+            "min": 726.0843340000001,
+            "max": 726.0843340000001,
+            "values": [
+              726.0843340000001
+            ]
+          },
+          "note": "Packed 2 files (11854 chars)"
+        },
+        "serena_actual": {
+          "availableRuns": 0,
+          "totalRuns": 1,
+          "note": "SERENA_MCP_URL is not configured"
+        }
+      },
+      "comparison": {
+        "tokenReduction": {
+          "n": 1,
+          "mean": 0.7549614112458655,
+          "std": 0,
+          "ci95_low": 0.7549614112458655,
+          "ci95_high": 0.7549614112458655,
+          "min": 0.7549614112458655,
+          "max": 0.7549614112458655,
+          "values": [
+            0.7549614112458655
+          ]
+        },
+        "accuracyDelta": {
+          "n": 1,
+          "mean": 0,
+          "std": 0,
+          "ci95_low": 0,
+          "ci95_high": 0,
+          "min": 0,
+          "max": 0,
+          "values": [
+            0
+          ]
+        },
+        "latencyRatio": {
+          "n": 1,
+          "mean": 123.77180518569641,
+          "std": 0,
+          "ci95_low": 123.77180518569641,
+          "ci95_high": 123.77180518569641,
+          "min": 123.77180518569641,
+          "max": 123.77180518569641,
+          "values": [
+            123.77180518569641
+          ]
+        }
+      }
+    },
+    {
+      "id": "large-noisy-auth",
+      "title": "Large: auth incident in 30K noise",
+      "category": "debugging",
+      "contextSize": "large",
+      "expectedBehavior": "should_help",
+      "contextTokens": 30373,
+      "groundTruthCount": 6,
+      "baseline": {
+        "accuracy": {
+          "n": 1,
+          "mean": 1,
+          "std": 0,
+          "ci95_low": 1,
+          "ci95_high": 1,
+          "min": 1,
+          "max": 1,
+          "values": [
+            1
+          ]
+        },
+        "inputTokens": {
+          "n": 1,
+          "mean": 30373,
+          "std": 0,
+          "ci95_low": 30373,
+          "ci95_high": 30373,
+          "min": 30373,
+          "max": 30373,
+          "values": [
+            30373
+          ]
+        },
+        "latencyMs": {
+          "n": 1,
+          "mean": 0.14699999999993452,
+          "std": 0,
+          "ci95_low": 0.14699999999993452,
+          "ci95_high": 0.14699999999993452,
+          "min": 0.14699999999993452,
+          "max": 0.14699999999993452,
+          "values": [
+            0.14699999999993452
+          ]
+        }
+      },
+      "fullRewrite": {
+        "accuracy": {
+          "n": 1,
+          "mean": 1,
+          "std": 0,
+          "ci95_low": 1,
+          "ci95_high": 1,
+          "min": 1,
+          "max": 1,
+          "values": [
+            1
+          ]
+        },
+        "outputTokens": {
+          "n": 1,
+          "mean": 887,
+          "std": 0,
+          "ci95_low": 887,
+          "ci95_high": 887,
+          "min": 887,
+          "max": 887,
+          "values": [
+            887
+          ]
+        },
+        "latencyMs": {
+          "n": 1,
+          "mean": 40.906541999999945,
+          "std": 0,
+          "ci95_low": 40.906541999999945,
+          "ci95_high": 40.906541999999945,
+          "min": 40.906541999999945,
+          "max": 40.906541999999945,
+          "values": [
+            40.906541999999945
+          ]
+        },
+        "intercepted": true
+      },
+      "retrieval": {
+        "fullHitRate": {
+          "n": 1,
+          "mean": 1,
+          "std": 0,
+          "ci95_low": 1,
+          "ci95_high": 1,
+          "min": 1,
+          "max": 1,
+          "values": [
+            1
+          ]
+        },
+        "liteHitRate": {
+          "n": 1,
+          "mean": 1,
+          "std": 0,
+          "ci95_low": 1,
+          "ci95_high": 1,
+          "min": 1,
+          "max": 1,
+          "values": [
+            1
+          ]
+        },
+        "flatHitRate": {
+          "n": 1,
+          "mean": 0.8333333333333334,
+          "std": 0,
+          "ci95_low": 0.8333333333333334,
+          "ci95_high": 0.8333333333333334,
+          "min": 0.8333333333333334,
+          "max": 0.8333333333333334,
+          "values": [
+            0.8333333333333334
+          ]
+        },
+        "fullVsFlat": {
+          "n": 1,
+          "mean": 0.16666666666666663,
+          "std": 0,
+          "ci95_low": 0.16666666666666663,
+          "ci95_high": 0.16666666666666663,
+          "min": 0.16666666666666663,
+          "max": 0.16666666666666663,
+          "values": [
+            0.16666666666666663
+          ]
+        },
+        "liteVsFlat": {
+          "n": 1,
+          "mean": 0.16666666666666663,
+          "std": 0,
+          "ci95_low": 0.16666666666666663,
+          "ci95_high": 0.16666666666666663,
+          "min": 0.16666666666666663,
+          "max": 0.16666666666666663,
+          "values": [
+            0.16666666666666663
+          ]
+        },
+        "fullVsLite": {
+          "n": 1,
+          "mean": 0,
+          "std": 0,
+          "ci95_low": 0,
+          "ci95_high": 0,
+          "min": 0,
+          "max": 0,
+          "values": [
+            0
+          ]
+        }
+      },
+      "competitive": {
+        "repomix_actual": {
+          "availableRuns": 1,
+          "totalRuns": 1,
+          "hitRate": {
+            "n": 1,
+            "mean": 0.8333333333333334,
+            "std": 0,
+            "ci95_low": 0.8333333333333334,
+            "ci95_high": 0.8333333333333334,
+            "min": 0.8333333333333334,
+            "max": 0.8333333333333334,
+            "values": [
+              0.8333333333333334
+            ]
+          },
+          "latencyMs": {
+            "n": 1,
+            "mean": 740.2544579999999,
+            "std": 0,
+            "ci95_low": 740.2544579999999,
+            "ci95_high": 740.2544579999999,
+            "min": 740.2544579999999,
+            "max": 740.2544579999999,
+            "values": [
+              740.2544579999999
+            ]
+          },
+          "note": "Packed 2 files (106321 chars)"
+        },
+        "serena_actual": {
+          "availableRuns": 0,
+          "totalRuns": 1,
+          "note": "SERENA_MCP_URL is not configured"
+        }
+      },
+      "comparison": {
+        "tokenReduction": {
+          "n": 1,
+          "mean": 0.970796431040727,
+          "std": 0,
+          "ci95_low": 0.970796431040727,
+          "ci95_high": 0.970796431040727,
+          "min": 0.970796431040727,
+          "max": 0.970796431040727,
+          "values": [
+            0.970796431040727
+          ]
+        },
+        "accuracyDelta": {
+          "n": 1,
+          "mean": 0,
+          "std": 0,
+          "ci95_low": 0,
+          "ci95_high": 0,
+          "min": 0,
+          "max": 0,
+          "values": [
+            0
+          ]
+        },
+        "latencyRatio": {
+          "n": 1,
+          "mean": 278.2757959184909,
+          "std": 0,
+          "ci95_low": 278.2757959184909,
+          "ci95_high": 278.2757959184909,
+          "min": 278.2757959184909,
+          "max": 278.2757959184909,
+          "values": [
+            278.2757959184909
+          ]
+        }
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "token-reduction",
+      "statement": "Full mode reduces cloud token usage on large contexts",
+      "status": "INSUFFICIENT_DATA",
+      "evidence": "Only 1 data points",
+      "caveats": []
+    },
+    {
+      "id": "accuracy-preserved",
+      "statement": "Full mode preserves surfaced evidence relative to raw context",
+      "status": "INSUFFICIENT_DATA",
+      "evidence": "Only 1 data points",
+      "caveats": []
+    },
+    {
+      "id": "full-vs-flat",
+      "statement": "Full mode surfaces correct evidence more reliably than flat keyword retrieval on mixed large contexts",
+      "status": "INSUFFICIENT_DATA",
+      "evidence": "Only 1 data points",
+      "caveats": []
+    },
+    {
+      "id": "lite-vs-flat",
+      "statement": "Lite mode outperforms flat keyword retrieval on mixed large contexts",
+      "status": "INSUFFICIENT_DATA",
+      "evidence": "Only 1 data points",
+      "caveats": []
+    },
+    {
+      "id": "false-positive-rate",
+      "statement": "Full mode correctly passes through small or already focused prompts (FPR < 20%)",
+      "status": "INSUFFICIENT_DATA",
+      "evidence": "Only 1 data points",
+      "caveats": []
+    },
+    {
+      "id": "false-negative-rate",
+      "statement": "Full mode activates on large or noisy contexts when it should (FNR < 10%)",
+      "status": "INSUFFICIENT_DATA",
+      "evidence": "Only 1 data points",
+      "caveats": []
+    },
+    {
+      "id": "latency-overhead",
+      "statement": "Full mode has modest local latency overhead (<3x)",
+      "status": "INSUFFICIENT_DATA",
+      "evidence": "Only 1 data points",
+      "caveats": []
+    }
+  ],
+  "rawData": {
+    "baseline": [
+      {
+        "scenarioId": "small-clean-fix",
+        "repeat": 0,
+        "accuracy": 1,
+        "correct": 2,
+        "total": 2,
+        "inputTokens": 74,
+        "latencyMs": 0.09966700000001083
+      },
+      {
+        "scenarioId": "medium-auth-incident",
+        "repeat": 0,
+        "accuracy": 1,
+        "correct": 6,
+        "total": 6,
+        "inputTokens": 3628,
+        "latencyMs": 0.1265409999999747
+      },
+      {
+        "scenarioId": "large-noisy-auth",
+        "repeat": 0,
+        "accuracy": 1,
+        "correct": 6,
+        "total": 6,
+        "inputTokens": 30373,
+        "latencyMs": 0.14699999999993452
+      }
+    ],
+    "fullRewrite": [
+      {
+        "scenarioId": "small-clean-fix",
+        "repeat": 0,
+        "accuracy": 1,
+        "inputTokens": 74,
+        "outputTokens": 74,
+        "latencyMs": 3.4190830000000005,
+        "intercepted": false,
+        "routeDecision": "passthrough"
+      },
+      {
+        "scenarioId": "medium-auth-incident",
+        "repeat": 0,
+        "accuracy": 1,
+        "inputTokens": 3628,
+        "outputTokens": 889,
+        "latencyMs": 15.662208000000078,
+        "intercepted": true,
+        "routeDecision": "full_rewrite"
+      },
+      {
+        "scenarioId": "large-noisy-auth",
+        "repeat": 0,
+        "accuracy": 1,
+        "inputTokens": 30373,
+        "outputTokens": 887,
+        "latencyMs": 40.906541999999945,
+        "intercepted": true,
+        "routeDecision": "full_rewrite"
+      }
+    ],
+    "retrievalCore": [
+      {
+        "arm": "context_guardian_full",
+        "available": true,
+        "hitRate": 1,
+        "hits": 2,
+        "total": 2,
+        "latencyMs": 3.855790999999982,
+        "questions": [
+          {
+            "key": "loop_start",
+            "correct": true,
+            "labels": [
+              "code"
+            ],
+            "sources": [
+              "context_guardian_full-benchmark"
+            ]
+          },
+          {
+            "key": "function_name",
+            "correct": true,
+            "labels": [
+              "code"
+            ],
+            "sources": [
+              "context_guardian_full-benchmark"
+            ]
+          }
+        ]
+      },
+      {
+        "arm": "context_guardian_lite",
+        "available": true,
+        "hitRate": 1,
+        "hits": 2,
+        "total": 2,
+        "latencyMs": 3.362207999999981,
+        "questions": [
+          {
+            "key": "loop_start",
+            "correct": true,
+            "labels": [
+              "code"
+            ],
+            "sources": [
+              "context_guardian_lite-benchmark"
+            ]
+          },
+          {
+            "key": "function_name",
+            "correct": true,
+            "labels": [
+              "code"
+            ],
+            "sources": [
+              "context_guardian_lite-benchmark"
+            ]
+          }
+        ]
+      },
+      {
+        "arm": "flat_keyword",
+        "available": true,
+        "hitRate": 1,
+        "hits": 2,
+        "total": 2,
+        "latencyMs": 3.065041000000008,
+        "questions": [
+          {
+            "key": "loop_start",
+            "correct": true,
+            "labels": [
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "function_name",
+            "correct": true,
+            "labels": [
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark"
+            ]
+          }
+        ]
+      },
+      {
+        "arm": "context_guardian_full",
+        "available": true,
+        "hitRate": 1,
+        "hits": 6,
+        "total": 6,
+        "latencyMs": 9.449083000000087,
+        "questions": [
+          {
+            "key": "max_retries",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark"
+            ]
+          },
+          {
+            "key": "jwks_cache_ttl",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark"
+            ]
+          },
+          {
+            "key": "failure_threshold",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark"
+            ]
+          },
+          {
+            "key": "root_cause",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark"
+            ]
+          },
+          {
+            "key": "retry_backoff",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark"
+            ]
+          },
+          {
+            "key": "incident_ticket",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark"
+            ]
+          }
+        ]
+      },
+      {
+        "arm": "context_guardian_lite",
+        "available": true,
+        "hitRate": 1,
+        "hits": 6,
+        "total": 6,
+        "latencyMs": 9.145875000000046,
+        "questions": [
+          {
+            "key": "max_retries",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark"
+            ]
+          },
+          {
+            "key": "jwks_cache_ttl",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark"
+            ]
+          },
+          {
+            "key": "failure_threshold",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark"
+            ]
+          },
+          {
+            "key": "root_cause",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark"
+            ]
+          },
+          {
+            "key": "retry_backoff",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark"
+            ]
+          },
+          {
+            "key": "incident_ticket",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark"
+            ]
+          }
+        ]
+      },
+      {
+        "arm": "flat_keyword",
+        "available": true,
+        "hitRate": 0.8333333333333334,
+        "hits": 5,
+        "total": 6,
+        "latencyMs": 8.411207999999988,
+        "questions": [
+          {
+            "key": "max_retries",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "jwks_cache_ttl",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "failure_threshold",
+            "correct": false,
+            "labels": [],
+            "sources": []
+          },
+          {
+            "key": "root_cause",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "retry_backoff",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "incident_ticket",
+            "correct": true,
+            "labels": [
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          }
+        ]
+      },
+      {
+        "arm": "context_guardian_full",
+        "available": true,
+        "hitRate": 1,
+        "hits": 6,
+        "total": 6,
+        "latencyMs": 86.94812500000012,
+        "questions": [
+          {
+            "key": "max_retries",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark"
+            ]
+          },
+          {
+            "key": "jwks_cache_ttl",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark"
+            ]
+          },
+          {
+            "key": "failure_threshold",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark"
+            ]
+          },
+          {
+            "key": "root_cause",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark"
+            ]
+          },
+          {
+            "key": "retry_backoff",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark"
+            ]
+          },
+          {
+            "key": "incident_ticket",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark",
+              "context_guardian_full-benchmark"
+            ]
+          }
+        ]
+      },
+      {
+        "arm": "context_guardian_lite",
+        "available": true,
+        "hitRate": 1,
+        "hits": 6,
+        "total": 6,
+        "latencyMs": 75.57512499999984,
+        "questions": [
+          {
+            "key": "max_retries",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark"
+            ]
+          },
+          {
+            "key": "jwks_cache_ttl",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark"
+            ]
+          },
+          {
+            "key": "failure_threshold",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark"
+            ]
+          },
+          {
+            "key": "root_cause",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark"
+            ]
+          },
+          {
+            "key": "retry_backoff",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark"
+            ]
+          },
+          {
+            "key": "incident_ticket",
+            "correct": true,
+            "labels": [
+              "log",
+              "log",
+              "log",
+              "log",
+              "log",
+              "log"
+            ],
+            "sources": [
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark",
+              "context_guardian_lite-benchmark"
+            ]
+          }
+        ]
+      },
+      {
+        "arm": "flat_keyword",
+        "available": true,
+        "hitRate": 0.8333333333333334,
+        "hits": 5,
+        "total": 6,
+        "latencyMs": 63.08341599999994,
+        "questions": [
+          {
+            "key": "max_retries",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "jwks_cache_ttl",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "failure_threshold",
+            "correct": false,
+            "labels": [
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "root_cause",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other",
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "retry_backoff",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "incident_ticket",
+            "correct": true,
+            "labels": [
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark"
+            ]
+          }
+        ]
+      }
+    ],
+    "retrievalCompetitive": [
+      {
+        "arm": "repomix_actual",
+        "available": true,
+        "hitRate": 1,
+        "hits": 2,
+        "total": 2,
+        "latencyMs": 672.194834,
+        "questions": [
+          {
+            "key": "loop_start",
+            "correct": true,
+            "labels": [
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "function_name",
+            "correct": true,
+            "labels": [
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark"
+            ]
+          }
+        ],
+        "note": "Packed 2 files (280 chars)"
+      },
+      {
+        "arm": "serena_actual",
+        "available": false,
+        "hitRate": 0,
+        "hits": 0,
+        "total": 2,
+        "latencyMs": 0,
+        "note": "SERENA_MCP_URL is not configured",
+        "questions": [
+          {
+            "key": "loop_start",
+            "correct": false,
+            "labels": [],
+            "sources": []
+          },
+          {
+            "key": "function_name",
+            "correct": false,
+            "labels": [],
+            "sources": []
+          }
+        ]
+      },
+      {
+        "arm": "repomix_actual",
+        "available": true,
+        "hitRate": 0.8333333333333334,
+        "hits": 5,
+        "total": 6,
+        "latencyMs": 726.0843340000001,
+        "questions": [
+          {
+            "key": "max_retries",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "jwks_cache_ttl",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "failure_threshold",
+            "correct": false,
+            "labels": [
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "root_cause",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "retry_backoff",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other",
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "incident_ticket",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          }
+        ],
+        "note": "Packed 2 files (11854 chars)"
+      },
+      {
+        "arm": "serena_actual",
+        "available": false,
+        "hitRate": 0,
+        "hits": 0,
+        "total": 6,
+        "latencyMs": 0,
+        "note": "SERENA_MCP_URL is not configured",
+        "questions": [
+          {
+            "key": "max_retries",
+            "correct": false,
+            "labels": [],
+            "sources": []
+          },
+          {
+            "key": "jwks_cache_ttl",
+            "correct": false,
+            "labels": [],
+            "sources": []
+          },
+          {
+            "key": "failure_threshold",
+            "correct": false,
+            "labels": [],
+            "sources": []
+          },
+          {
+            "key": "root_cause",
+            "correct": false,
+            "labels": [],
+            "sources": []
+          },
+          {
+            "key": "retry_backoff",
+            "correct": false,
+            "labels": [],
+            "sources": []
+          },
+          {
+            "key": "incident_ticket",
+            "correct": false,
+            "labels": [],
+            "sources": []
+          }
+        ]
+      },
+      {
+        "arm": "repomix_actual",
+        "available": true,
+        "hitRate": 0.8333333333333334,
+        "hits": 5,
+        "total": 6,
+        "latencyMs": 740.2544579999999,
+        "questions": [
+          {
+            "key": "max_retries",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "jwks_cache_ttl",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "failure_threshold",
+            "correct": false,
+            "labels": [
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "root_cause",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other",
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "retry_backoff",
+            "correct": true,
+            "labels": [
+              "other",
+              "other",
+              "other",
+              "other",
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          },
+          {
+            "key": "incident_ticket",
+            "correct": true,
+            "labels": [
+              "other",
+              "other"
+            ],
+            "sources": [
+              "flat_keyword-benchmark",
+              "flat_keyword-benchmark"
+            ]
+          }
+        ],
+        "note": "Packed 2 files (106321 chars)"
+      },
+      {
+        "arm": "serena_actual",
+        "available": false,
+        "hitRate": 0,
+        "hits": 0,
+        "total": 6,
+        "latencyMs": 0,
+        "note": "SERENA_MCP_URL is not configured",
+        "questions": [
+          {
+            "key": "max_retries",
+            "correct": false,
+            "labels": [],
+            "sources": []
+          },
+          {
+            "key": "jwks_cache_ttl",
+            "correct": false,
+            "labels": [],
+            "sources": []
+          },
+          {
+            "key": "failure_threshold",
+            "correct": false,
+            "labels": [],
+            "sources": []
+          },
+          {
+            "key": "root_cause",
+            "correct": false,
+            "labels": [],
+            "sources": []
+          },
+          {
+            "key": "retry_backoff",
+            "correct": false,
+            "labels": [],
+            "sources": []
+          },
+          {
+            "key": "incident_ticket",
+            "correct": false,
+            "labels": [],
+            "sources": []
+          }
+        ]
+      }
+    ]
+  }
+}
