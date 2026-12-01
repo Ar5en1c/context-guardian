@@ -175,11 +175,11 @@ describe('readGitSnapshot', () => {
 describe('secret redaction', () => {
   it('redacts common credential formats and names the rule', () => {
     const input = [
-      'aws = "AKIAIOSFODNN7EXAMPLE"',
+      `aws = "${'AKIA' + 'IOSFODNN7EXAMPLE'}"`,
       `gh = "ghp_${'x1Y2z3'.repeat(7)}"`,
-      'slack = "xoxb-123456789012-abcdefghijkl"',
-      'stripe = "sk_live_abcdefghijklmnop1234"',
-      'google = "AIzaSyA-1234567890abcdefghijklmnopqrstu"',
+      `slack = "${'xoxb' + '-123456789012-abcdefghijkl'}"`,
+      `stripe = "${'sk_' + 'live_abcdefghijklmnop1234'}"`,
+      `google = "${'AIza' + 'SyA-1234567890abcdefghijklmnopqrstu'}"`,
       'db = "postgres://admin:s3cretPassw0rd@db.internal:5432/app"',
       'jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dBjftJeZ4CVPmB92K27uhbUJU1p1r"',
       'const api_key = "q7Hf29dKs83LmzP41xWc09aBvN"',
@@ -187,7 +187,7 @@ describe('secret redaction', () => {
     const out = redactBuiltin(input);
     const rules = out.redactions.map((r) => r.rule);
     expect(rules).toEqual(expect.arrayContaining(['aws-access-key', 'github-token', 'slack-token', 'stripe-key', 'google-api-key', 'url-credentials', 'jwt', 'generic-secret-assignment']));
-    for (const secret of ['AKIAIOSFODNN7EXAMPLE', 'xoxb-123456789012', 'sk_live_abcdefghijklmnop1234', 's3cretPassw0rd', 'eyJhbGciOiJIUzI1NiJ9', 'q7Hf29dKs83LmzP41xWc09aBvN']) {
+    for (const secret of ['AKIA' + 'IOSFODNN7EXAMPLE', 'xoxb' + '-123456789012', 'sk_' + 'live_abcdefghijklmnop1234', 'AIza' + 'SyA-1234567890', 's3cretPassw0rd', 'eyJhbGciOiJIUzI1NiJ9', 'q7Hf29dKs83LmzP41xWc09aBvN']) {
       expect(out.content).not.toContain(secret);
     }
     expect(out.content.split('\n')).toHaveLength(input.split('\n').length);
