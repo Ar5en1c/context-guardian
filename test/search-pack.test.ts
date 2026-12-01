@@ -265,4 +265,13 @@ describe('MCP tools: sync_workspace then search_pack', () => {
     expect(await service.executeToolCall('search_pack', { query: 'x', maxTokens: 10 })).toContain('maxTokens must be between');
     expect(await service.executeToolCall('sync_workspace', { path: '/no/such/dir' })).toContain('Error: Workspace path is not a directory');
   });
+
+  it('matches pathPrefix on directory boundaries so src/auth does not match src/authz', async () => {
+    const { store } = await syncedProject({
+      'src/auth/login.ts': 'export function loginCheck() { return "auth_only_marker"; }\n',
+      'src/authz/policy.ts': 'export function authzCheck() { return "auth_only_marker"; }\n',
+    });
+    const pack = await buildSearchPack({ store }, { query: 'auth_only_marker', maxTokens: 2000, pathPrefix: 'src/auth' });
+    expect(pack.citations.map((c) => c.path)).toEqual(['src/auth/login.ts']);
+  });
 });

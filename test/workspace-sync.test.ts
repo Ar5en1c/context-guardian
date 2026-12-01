@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { VectorStore } from '../src/index/store.js';
@@ -453,5 +454,59 @@ describe('syncWorkspace: errors and reporting', () => {
     expect(text).toContain('1 redacted in 1 files');
     expect(text).toContain('1 sensitive files skipped');
     expect(text).not.toContain(AWS_KEY);
+  });
+
+  it('isolates two workspaces synced on the same VectorStore', async () => {
+    const repoA = project({ git: true, files: { 'src/index.ts': 'export const repoName = "ALPHA_REPO_ONLY";\n' } });
+    const repoB = project({ git: true, files: { 'src/index.ts': 'export const repoName = "BETA_REPO_ONLY";\n' } });
+    const store = new VectorStore();
+
+    await syncWorkspace({ root: repoA.root, store, secrets: 'builtin' });
+    expect(allText(store)).toContain('ALPHA_REPO_ONLY');
+
+    const repB = await syncWorkspace({ root: repoB.root, store, secrets: 'builtin' });
+    expect(repB.added).toEqual(['src/index.ts']);
+    expect(allText(store)).toContain('BETA_REPO_ONLY');
+    expect(allText(store)).not.toContain('ALPHA_REPO_ONLY');
+  });
+
+  it('skips expanded sensitive filenames and redacts unquoted env/yaml/docker secrets', async () => {
+    const p = project({
+      git: false,
+      files: {
+        '.envrc': 'export DB_PASSWORD=superSecretValue99\n',
+        'prod.env': 'SECRET=123\n',
+        'config/production.env': 'SECRET=456\n',
+        '.kube/config': 'apiVersion: v1\n',
+        '.docker/config.json': '{"auths":{"x":{"auth":"dXNlcjpwYXNzMTIzNDU2Nzg="}}}\n',
+        'terraform.tfvars': 'db_pass = "secret"\n',
+        'gcp-key.json': '{"private_key":"abc"}\n',
+        'firebase-adminsdk-123.json': '{"private_key":"abc"}\n',
+        'application_default_credentials.json': '{"client_secret":"abc"}\n',
+        'id_rsa.bak': 'key\n',
+        '.zsh_history': 'export FOO=bar\n',
+        'src/deploy.sh': [
+          'export AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+          'POSTGRES_PASSWORD: hunter2SecretPass99',
+          'TWILIO_AUTH_TOKEN=3f9a8b7c6d5e4f3a2b1c0d9e',
+          '{"auth": "dXNlcjpwYXNzMTIzNDU2Nzg="}',
+        ].join('\n'),
+      },
+    });
+    const store = new VectorStore();
+    const report = await syncWorkspace({ root: p.root, store, git: false, secrets: 'builtin' });
+    expect(sourcesOf(store)).toEqual(['src/deploy.sh']);
+    expect(report.counts.skippedSensitive).toBe(11);
+    const indexed = allText(store);
+    expect(indexed).not.toContain('wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY');
+    expect(indexed).not.toContain('hunter2SecretPass99');
+    expect(indexed).not.toContain('3f9a8b7c6d5e4f3a2b1c0d9e');
+    expect(indexed).not.toContain('dXNlcjpwYXNzMTIzNDU2Nzg=');
+  });
+
+  it('refuses to sync filesystem root or home directory', async () => {
+    const store = new VectorStore();
+    await expect(syncWorkspace({ root: '/', store })).rejects.toThrow('filesystem root');
+    await expect(syncWorkspace({ root: homedir(), store })).rejects.toThrow('home directory');
   });
 });

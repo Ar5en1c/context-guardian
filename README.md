@@ -60,7 +60,7 @@ The first call indexes the project. Later calls compare the folder with what was
 - A file is re-read when its size or modified time changed, when `git diff` says it moved since the last synced commit, or when it was saved in the same moment as the last sync. Re-read files are hashed. If the bytes are the same, the index is kept.
 - Deleted files are dropped from the index. Edited files replace their old chunks.
 - Secrets are redacted before chunking. The built-in rules cover private key blocks, AWS, GitHub, Slack, Stripe, Google and npm tokens, JWTs, passwords in URLs and quoted `api_key = "..."` style assignments. If `gitleaks` is installed, every changed file is scanned with it as well. A redacted line keeps its line number, so citations still match the file on disk.
-- `.env` files, private keys, `.npmrc`, `*.tfstate`, `credentials.json` and similar files are never indexed. Lockfiles, minified bundles, binaries and files over 512 KB are skipped too.
+- `*.env`, `.env*` (except `.example`/`.sample`/`.template`), `.envrc`, private keys, `.npmrc`, `.kube/config`, `.docker/config.json`, `*.tfstate`, `*.tfvars`, shell histories, `credentials.json` and similar files are never indexed. Lockfiles, minified bundles, binaries and files over 512 KB are skipped too.
 - State lives in `.context-guardian/` (it writes its own `.gitignore`, so your `git status` stays clean). It holds a manifest and a cache of chunk embeddings, so a new session loads an unchanged project without calling the embedder again. The manifest stores the redacted text of lines that held a secret, never the secret.
 
 The same thing is available from a shell, handy in a git hook:
@@ -77,14 +77,14 @@ Measured on an Apple M1 (16 GB, Node 25) with Gitleaks 8.30.1 installed. Each re
 |---|---|---|
 | First sync, built-in rules only | 331 ms | 904 ms |
 | First sync, with Gitleaks | 638 ms | 1,682 ms |
-| Nothing changed (median) | 37 ms | 39 ms |
+| Nothing changed, settled (median) | 36.5 ms (built-in) / 36.5 ms (Gitleaks) | 51.4 ms (built-in, immediate) / 39.1 ms (Gitleaks, settled) |
 | One file edited, with Gitleaks (median) | 72 ms | 73 ms |
 | One file edited, built-in rules only (median) | 40 ms | 45 ms |
 | Ten files edited, with Gitleaks (median) | 149 ms | 106 ms |
 | New session, index loaded from saved state | 301 ms | 802 ms |
 | Forced full re-index, with Gitleaks | 559 ms | 1,511 ms |
 
-About 35 ms of every call is the git commands. An edit costs about 30 ms more with Gitleaks, which starts one process per sync. Full tables and the method are in [benchmark/sync-pack/results/RESULTS.md](benchmark/sync-pack/results/RESULTS.md).
+An edit costs about 30 ms more with Gitleaks, which starts one process per sync. Full tables and the method are in [benchmark/sync-pack/results/RESULTS.md](benchmark/sync-pack/results/RESULTS.md).
 
 ## One call instead of a round of file reads: search_pack
 
@@ -122,7 +122,7 @@ src/middleware/cors/index.ts: type CORSOptions@9, function cors@63, function set
 [pack] citations=3 tokensReturned=888 fullFileTokens=5503 tokensSaved=4615 savingsPct=83.9 maxTokens=900
 ```
 
-`tokensReturned` is counted on the exact text returned, telemetry line included, and never exceeds `maxTokens`. `fullFileTokens` is what it would cost to read each cited file in full. `tokensSaved` and `savingsPct` compare the two. That is a stand-in for the reads an agent would otherwise do. It is not a trace of a real agent session. For a tiny file the pack can cost more than the file, and then `tokensSaved` is 0. Tokens are counted with an OpenAI tokenizer, so counts for other models will differ a little.
+`tokensReturned` is counted on the rendered reply (telemetry line included) and never exceeds `maxTokens`. `fullFileTokens` is what it would cost to read each cited file in full. `tokensSaved` and `savingsPct` compare the two. That is a stand-in for the reads an agent would otherwise do. It is not a trace of a real agent session. For a tiny file the pack can cost more than the file, and then `tokensSaved` is 0. Tokens are counted with an OpenAI tokenizer, so counts for other models will differ a little.
 
 Measured on the same two repositories, with 12 and 14 hand-written questions (BM25 only, so this is the floor for the default install). "Answer file cited" means one of the files that holds the answer appears in a citation:
 

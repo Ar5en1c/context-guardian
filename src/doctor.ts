@@ -323,9 +323,10 @@ export function buildSnippets(port: number, binPath: string): DoctorSnippet[] {
   const stdioJson = prettyJson({ mcpServers: { 'context-guardian': { command: 'npx', args: ['-y', 'context-guardian-mcp', 'stdio'] } } });
   const localJson = prettyJson({ mcpServers: { 'context-guardian': { command: 'node', args: [binPath, 'stdio'] } } });
   const httpJson = prettyJson({ mcpServers: { 'context-guardian': { url: `http://localhost:${port}/mcp` } } });
+  const quotedBin = /\s/.test(binPath) ? JSON.stringify(binPath) : binPath;
   return [
     { title: 'Claude Code (stdio, from npm)', body: 'claude mcp add context-guardian -- npx -y context-guardian-mcp stdio' },
-    { title: 'Claude Code (stdio, from this checkout)', body: `claude mcp add context-guardian -- node ${binPath} stdio` },
+    { title: 'Claude Code (stdio, from this checkout)', body: `claude mcp add context-guardian -- node ${quotedBin} stdio` },
     { title: 'Claude Code, shared with the team: .mcp.json in the project root', body: stdioJson },
     { title: 'Cursor: .cursor/mcp.json in the project, or ~/.cursor/mcp.json for every project (stdio)', body: stdioJson },
     { title: 'Cursor (stdio, from this checkout)', body: localJson },

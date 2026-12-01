@@ -70,9 +70,11 @@ export async function readGitSnapshot(
     if (path) dirty.add(path);
   }
 
-  if (previousHead && head && previousHead !== head) {
+  const isSafeRef = (value: string | undefined): value is string =>
+    Boolean(value && !value.startsWith('-') && /^[A-Za-z0-9._/@^{}~-]+$/.test(value));
+  if (isSafeRef(previousHead) && isSafeRef(head) && previousHead !== head) {
     try {
-      const diff = await run(['diff', '--name-status', '-z', '--no-renames', '--relative', previousHead, head], root);
+      const diff = await run(['diff', '--name-status', '-z', '--no-renames', '--relative', '--end-of-options', previousHead, head], root);
       const parts = diff.split('\0');
       for (let i = 0; i + 1 < parts.length; i += 2) {
         movedSinceLastSync.add(parts[i + 1]);

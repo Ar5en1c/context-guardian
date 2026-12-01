@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { lstat, mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { relative, resolve, sep } from 'node:path';
+import { lstat, mkdir, readdir, readFile, realpath, rename, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { parse, relative, resolve, sep } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import type { Chunk } from '../index/chunker.js';
 import type { VectorStore } from '../index/store.js';
@@ -115,12 +116,29 @@ interface Manifest {
 }
 
 const locks = new Map<string, Promise<unknown>>();
+const storeLocks = new WeakMap<VectorStore, Promise<unknown>>();
+const storeRoots = new WeakMap<VectorStore, string>();
+const storeWorkspaceSources = new WeakMap<VectorStore, Set<string>>();
 
-/** Serializes syncs per workspace so two tool calls never interleave their writes. */
+const FORBIDDEN_SYSTEM_ROOTS = new Set(['/etc', '/usr', '/var', '/bin', '/sbin', '/System', '/Library', '/Applications', '/private/etc', '/private/var']);
+
+function isForbiddenWorkspaceRoot(resolvedPath: string): string | undefined {
+  const parsed = parse(resolvedPath);
+  if (parsed.root === resolvedPath) return 'Refusing to sync filesystem root';
+  const home = resolve(homedir());
+  if (resolvedPath === home) return 'Refusing to sync home directory directly; point sync_workspace at a project folder';
+  if (FORBIDDEN_SYSTEM_ROOTS.has(resolvedPath)) return `Refusing to sync system directory: ${resolvedPath}`;
+  return undefined;
+}
+
+/** Serializes syncs per workspace and per store so two tool calls never interleave their writes. */
 export function syncWorkspace(options: SyncOptions): Promise<SyncReport> {
   const key = resolve(options.root);
-  const run = (locks.get(key) ?? Promise.resolve()).catch(() => undefined).then(() => runSync(options));
+  const prevRoot = locks.get(key) ?? Promise.resolve();
+  const prevStore = storeLocks.get(options.store) ?? Promise.resolve();
+  const run = Promise.allSettled([prevRoot, prevStore]).then(() => runSync(options));
   locks.set(key, run);
+  storeLocks.set(options.store, run);
   return run;
 }
 
@@ -138,6 +156,26 @@ async function runSync(options: SyncOptions): Promise<SyncReport> {
 
   const rootStat = await lstat(root).catch(() => undefined);
   if (!rootStat?.isDirectory()) throw new Error(`Workspace path is not a directory: ${root}`);
+  const realRoot = await realpath(root).catch(() => root);
+  const forbidden = isForbiddenWorkspaceRoot(root) ?? isForbiddenWorkspaceRoot(realRoot);
+  if (forbidden) throw new Error(forbidden);
+
+  // Isolate workspaces sharing one VectorStore: if the store was previously synced to a
+  // different workspace root, purge that workspace's sources so relative paths never collide.
+  const prevSyncedRoot = storeRoots.get(store);
+  if (prevSyncedRoot && prevSyncedRoot !== realRoot) {
+    const prevSources = storeWorkspaceSources.get(store);
+    if (prevSources) {
+      for (const src of prevSources) store.removeSource(src);
+      prevSources.clear();
+    }
+  }
+  storeRoots.set(store, realRoot);
+  let trackedSources = storeWorkspaceSources.get(store);
+  if (!trackedSources) {
+    trackedSources = new Set<string>();
+    storeWorkspaceSources.set(store, trackedSources);
+  }
 
   const manifestPath = resolve(cacheDir, MANIFEST_FILE);
   const loaded = await loadManifest(manifestPath, root, warnings);
@@ -250,6 +288,7 @@ async function runSync(options: SyncOptions): Promise<SyncReport> {
     const stat = stats.get(path)!;
     if (!buffer) {
       present.delete(path);
+      dropped.push(path);
       continue;
     }
     if (looksBinary(buffer)) {
@@ -376,6 +415,7 @@ async function runSync(options: SyncOptions): Promise<SyncReport> {
     chunksRemoved += store.removeSource(item.path);
     for (const chunk of item.chunks) if (chunk.label === 'other') chunk.label = heuristicClassify(chunk.text);
     store.addBatch(item.chunks, item.chunks.map((c) => vectors.get(textKey(c.text)) ?? []));
+    trackedSources.add(item.path);
     chunksAdded += item.chunks.length;
     manifest.files[item.path] = item.state;
     if (options.retrieval?.summarizer) {
@@ -385,13 +425,15 @@ async function runSync(options: SyncOptions): Promise<SyncReport> {
 
   for (const path of deleted) {
     chunksRemoved += store.removeSource(path);
+    trackedSources.delete(path);
     embeddingCache?.delete(manifest.files[path]?.chunkKeys ?? []);
     delete manifest.files[path];
   }
   for (const path of dropped) {
-    // Became sensitive, too large or binary since the last sync.
+    // Became sensitive, unreadable, too large or binary since the last sync.
     if (manifest.files[path]?.skipped !== 'binary') {
       chunksRemoved += store.removeSource(path);
+      trackedSources.delete(path);
       embeddingCache?.delete(manifest.files[path]?.chunkKeys ?? []);
       delete manifest.files[path];
     }

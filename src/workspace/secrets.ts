@@ -34,13 +34,20 @@ export interface ExternalSecretScanner {
 /** Files whose name alone says they hold credentials. They never enter the index. */
 const SENSITIVE_NAME = [
   /(?:^|\/)\.env(?:\.(?!example$|sample$|template$|dist$|defaults?$)[^/]+)?$/i,
+  /(?:^|\/)(?!example\.env$|sample\.env$|template\.env$)[^/]+\.env(?:\.(?!example$|sample$|template$|dist$|defaults?$)[^/]+)?$/i,
+  /(?:^|\/)\.envrc$/i,
   /\.(?:pem|key|p12|pfx|jks|keystore|ppk|kdbx)$/i,
-  /(?:^|\/)id_(?:rsa|dsa|ecdsa|ed25519)(?:\.pub)?$/i,
-  /(?:^|\/)\.(?:npmrc|pypirc|netrc|htpasswd|pgpass|git-credentials)$/i,
+  /(?:^|\/)id_(?:rsa|dsa|ecdsa|ed25519)(?:\.[^/]+)?$/i,
+  /(?:^|\/)\.(?:npmrc|pypirc|netrc|htpasswd|pgpass|git-credentials|dockercfg)$/i,
   /(?:^|\/)\.aws\/credentials$/i,
+  /(?:^|\/)\.kube\/config$/i,
+  /(?:^|\/)\.docker\/config\.json$/i,
+  /(?:^|\/)\.(?:zsh|bash|fish|sh|psql|mysql|node_repl|python)_history$/i,
   /\.tfstate(?:\.backup)?$/i,
+  /\.tfvars(?:\.json)?$/i,
   /(?:^|\/)(?:secrets?|credentials?)\.(?:json|ya?ml|toml|ini)$/i,
-  /(?:^|\/)service[-_]?account[^/]*\.json$/i,
+  /(?:^|\/)(?:service[-_]?account|(?:gcp|google)[-_]?key|firebase[-_]?adminsdk)[^/]*\.json$/i,
+  /(?:^|\/)application_default_credentials\.json$/i,
   /(?:^|\/)kubeconfig$/i,
 ];
 
@@ -57,7 +64,7 @@ interface Rule {
   multiline?: boolean;
 }
 
-const PLACEHOLDER = /^(?:x+|\*+|\.+|<[^>]*>|\$\{[^}]*\}|your[-_ ]|example|changeme|placeholder|dummy|sample|test|todo|null|undefined|process\.env)/i;
+const PLACEHOLDER = /^(?:x+|\*+|\.+|<[^>]*>|\$\{[^}]*\}|\$[A-Z0-9_]+|your[-_ ]|example|changeme|placeholder|dummy|sample|test|todo|null|undefined|true|false|string|number|boolean|void|any|unknown|never|object|process\.env)/i;
 
 const RULES: Rule[] = [
   {
@@ -69,7 +76,7 @@ const RULES: Rule[] = [
   { id: 'aws-access-key', regex: /\b(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}\b/g, group: 0 },
   {
     id: 'aws-secret-key',
-    regex: /aws[\w.-]{0,24}?(?:secret|access)[\w.-]{0,16}?["']?\s*[:=]\s*["']([A-Za-z0-9/+=]{40})["']/gi,
+    regex: /aws[\w.-]{0,24}?(?:secret|access)[\w.-]{0,16}?["']?\s*[:=]\s*["']?([A-Za-z0-9/+=]{40})["']?/gi,
     group: 1,
   },
   { id: 'github-token', regex: /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\b/g, group: 0 },
@@ -79,6 +86,12 @@ const RULES: Rule[] = [
   { id: 'llm-api-key', regex: /\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{32,}\b/g, group: 0 },
   { id: 'npm-token', regex: /\bnpm_[A-Za-z0-9]{36}\b/g, group: 0 },
   { id: 'jwt', regex: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, group: 0 },
+  {
+    id: 'docker-auth',
+    regex: /"auth"\s*:\s*"([A-Za-z0-9+/=]{16,})"/g,
+    group: 1,
+    accept: (secret) => !PLACEHOLDER.test(secret),
+  },
   {
     id: 'url-credentials',
     regex: /\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@"'`]+:([^\s/@"'`]{3,})@/gi,
@@ -90,6 +103,12 @@ const RULES: Rule[] = [
     regex: /(?:api[_-]?key|secret|token|passw(?:or)?d|pwd|auth[_-]?key|private[_-]?key)[\w-]*["']?\s*[:=]\s*["']([^"'\s]{16,})["']/gi,
     group: 1,
     accept: (secret) => !PLACEHOLDER.test(secret) && entropy(secret) >= 3.2 && /[A-Za-z]/.test(secret) && /[0-9]/.test(secret),
+  },
+  {
+    id: 'env-secret-assignment',
+    regex: /(?:^|[\s;])(?:export\s+)?(?:[A-Z0-9_]*?(?:API_KEY|SECRET(?:_KEY|_ACCESS_KEY)?|AUTH_TOKEN|ACCESS_TOKEN|PASSWORD|PASSWD|DB_PASS(?:WORD)?|PRIVATE_KEY|TOKEN)["']?\s*[:=]\s*["']?([^\s"'#,;{}()[\]]{8,})["']?)/gm,
+    group: 1,
+    accept: (secret) => !PLACEHOLDER.test(secret) && !/[.()]/.test(secret) && /[A-Za-z]/.test(secret) && /[0-9]/.test(secret) && entropy(secret) >= 2.5,
   },
 ];
 

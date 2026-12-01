@@ -95,7 +95,12 @@ export async function buildSearchPack(runtime: SearchPackRuntime, options: Searc
     rerankTopN: runtime.rerankTopN,
     rewriter: runtime.rewriter,
     includeSummaries: false,
-    filter: prefix ? (chunk) => (chunk.metadata.source || '').startsWith(prefix) : undefined,
+    filter: prefix
+      ? (chunk) => {
+          const src = chunk.metadata.source || '';
+          return src === prefix || src.startsWith(`${prefix}/`) || src.startsWith(`${prefix}.`);
+        }
+      : undefined,
   });
 
   // Reserve room for the telemetry line and the header so the body search starts inside the budget.
@@ -142,8 +147,10 @@ export async function buildSearchPack(runtime: SearchPackRuntime, options: Searc
     }
   });
 
-  const fullFileTokens = fileTokenTotal(runtime.store, selected);
-  const render = (pieces: Piece[]) => finalize(pieces, { query, maxTokens, withSymbols, fullFileTokens, runtime, signals: search.signals });
+  const render = (pieces: Piece[]) => {
+    const fullFileTokens = fileTokenTotal(runtime.store, pieces);
+    return finalize(pieces, { query, maxTokens, withSymbols, fullFileTokens, runtime, signals: search.signals });
+  };
 
   let pieces = selected;
   let rendered = render(pieces);
@@ -171,7 +178,7 @@ export async function buildSearchPack(runtime: SearchPackRuntime, options: Searc
 }
 
 function normalizePrefix(prefix: string | undefined): string {
-  return (prefix ?? '').trim().replace(/\\/g, '/').replace(/^\.?\/+/, '');
+  return (prefix ?? '').trim().replace(/\\/g, '/').replace(/^\.?\/+/, '').replace(/\/+$/, '');
 }
 
 function toPiece(chunk: Chunk, rank: number): Piece {
