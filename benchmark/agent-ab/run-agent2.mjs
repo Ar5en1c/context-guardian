@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 const AG = path.dirname(new URL(import.meta.url).pathname);
-const { exactTokens } = await import('/Users/kuldeepsingh/MyProjects/context-guardian/dist/tokens.js');
+const { exactTokens } = await import(new URL('../../dist/tokens.js', import.meta.url));
 const [qid, arm, rep] = process.argv.slice(2);
 const qs = JSON.parse(fs.readFileSync(`${AG}/../eval/queries.json`, 'utf8'));
 const q = qs.find((x) => x.id === qid);

@@ -21,7 +21,7 @@ It works with MCP clients such as Claude Code, Cursor, Aider, Cline and Factory 
 
 No generative model runs when the agent searches. A small local model is only used for two optional features, both off by default and both cached: short file summaries written at index time, and query expansion.
 
-With nothing installed, you get BM25 search. If Ollama is running, the default setup also uses `nomic-embed-text` for embeddings.
+With nothing installed, you get fast BM25 search (`lite` mode is the default for `stdio`). Pass `--backend ollama` if you explicitly want `nomic-embed-text` embeddings.
 
 ## Quick Start (MCP Mode)
 
@@ -40,7 +40,7 @@ The zero-config command starts the MCP server over **HTTP** on `http://localhost
 
 **`mcp` is HTTP, `stdio` is stdio.** If your client spawns the server itself (a `command` plus `args` entry in `.mcp.json` or `claude mcp add`), the command must be `context-guardian stdio`. Pointing such a client at `context-guardian mcp` makes it wait for a stdio handshake that never comes and it times out after about 30 seconds. The HTTP server prints a warning when it notices stdin is not a terminal.
 
-If Ollama answers at `http://localhost:11434`, search adds embeddings from `nomic-embed-text`. If it doesn't, the server still starts and search uses BM25 only.
+`stdio` defaults to `lite` (BM25 only) so spawned clients start fast and never trigger an unexpected Ollama model download. Pass `--backend ollama` if you want `nomic-embed-text` embeddings when Ollama is running at `http://localhost:11434`.
 
 To check your setup and get the config for your client, run:
 

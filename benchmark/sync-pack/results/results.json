@@ -12,7 +12,7 @@
   "repos": [
     {
       "name": "context-guardian",
-      "source": "/Users/kuldeepsingh/MyProjects/context-guardian",
+      "source": "<repo>/context-guardian",
       "git": {
         "head": "d00abf9425feffd73655e4c3a994889eb2a8f3d2",
         "date": "2026-12-01T00:24:28-06:00"

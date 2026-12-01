@@ -69,9 +69,9 @@ function normalizeBackend(value: string | undefined): LocalBackend {
   }
 }
 
-function addLocalLLMOptions(command: Command): Command {
+function addLocalLLMOptions(command: Command, defaultBackend: string = 'ollama'): Command {
   return command
-    .option('-b, --backend <backend>', 'Local backend: ollama, openai-compatible, or lite', 'ollama')
+    .option('-b, --backend <backend>', 'Local backend: lite, ollama, or openai-compatible', defaultBackend)
     .option('-m, --model <string>', 'Local LLM model name', 'qwen3.5:4b')
     .option('-e, --endpoint <string>', 'Local LLM endpoint', 'http://localhost:11434')
     .option('--embed-model <string>', 'Embedding model name', 'nomic-embed-text')
@@ -527,7 +527,8 @@ addLocalLLMOptions(
 addLocalLLMOptions(
   program
     .command('stdio')
-    .description('Start an MCP server on stdin/stdout. Use this command in .mcp.json, `claude mcp add` and other configs where the client spawns the process'),
+    .description('Start an MCP server on stdin/stdout (defaults to fast BM25 lite mode; pass --backend ollama for local embeddings). Use this command in .mcp.json, `claude mcp add` and other configs where the client spawns the process'),
+  'lite',
 ).action(async (opts) => {
   await startMCPServer({ ...opts, transport: 'stdio' });
 });

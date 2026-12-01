@@ -6,7 +6,7 @@ const SP = path.dirname(new URL(import.meta.url).pathname);
 const { VectorStore } = await import(`${DIST}/index/store.js`);
 const { syncWorkspace } = await import(`${DIST}/workspace/sync.js`);
 const { buildSearchPack } = await import(`${DIST}/retrieval/pack.js`);
-const ROOTS = { JAT: '/Users/kuldeepsingh/MyProjects/JobApplicationTracker', hono: '/tmp/claude-501/bench/repos/hono' };
+const ROOTS = { JAT: process.env.BENCH_LARGE_REPO || '/path/to/large-repo', hono: process.env.BENCH_HONO_REPO || '/tmp/claude-501/bench/repos/hono' };
 const repos = REPOS.split(',');
 const isTest = (p) => /(^|\/)(__tests__|tests?|e2e|fixtures)\/|\.(test|spec)\.[a-z]+$/i.test(p);
 const isDoc = (p) => /\.(md|mdx)$/i.test(p);
