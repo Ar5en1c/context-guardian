@@ -216,37 +216,48 @@ function findHeadings(lines: string[]): SymbolMark[] {
   return marks;
 }
 
+const AST_KINDS: Record<string, string> = {
+  function_declaration: 'function',
+  generator_function_declaration: 'function',
+  class_declaration: 'class',
+  method_definition: 'method',
+  interface_declaration: 'interface',
+  type_alias_declaration: 'type',
+  enum_declaration: 'enum',
+};
+const TYPE_ONLY_KINDS = new Set(['interface_declaration', 'type_alias_declaration', 'enum_declaration']);
+
 function findWithAstGrep(lowerPath: string, lines: string[]): SymbolMark[] | null {
   const mod = loadAstGrep();
   if (!mod) return null;
   const lang = /\.(?:tsx|jsx)$/.test(lowerPath) ? mod.Lang.Tsx : /\.[cm]?ts$/.test(lowerPath) ? mod.Lang.TypeScript : mod.Lang.JavaScript;
+  const kinds = Object.keys(AST_KINDS).filter((k) => lang !== mod.Lang.JavaScript || !TYPE_ONLY_KINDS.has(k));
   try {
     const root = mod.parse(lang, lines.join('\n')).root();
+    // One pass over the tree: a rule with `any` is far cheaper than a findAll per node kind.
+    const nodes = root.findAll({
+      rule: {
+        any: [
+          ...kinds.map((kind) => ({ kind })),
+          {
+            kind: 'variable_declarator',
+            has: { field: 'value', any: [{ kind: 'arrow_function' }, { kind: 'function_expression' }] },
+          },
+        ],
+      },
+    });
     const marks: SymbolMark[] = [];
-    const add = (kindName: string, kind: string) => {
-      for (const node of root.findAll(mod.kind(lang, kindName))) {
-        const name = nameOf(node);
-        if (name) marks.push({ name, kind, line: node.range().start.line + 1, endLine: node.range().end.line + 1 });
+    for (const node of nodes) {
+      const nodeKind = String(node.kind());
+      if (nodeKind === 'variable_declarator') {
+        // Module-level bindings only: skip locals inside function bodies.
+        const owner = node.parent()?.parent();
+        if (owner && owner.kind() !== 'program' && owner.kind() !== 'export_statement') continue;
       }
-    };
-    add('function_declaration', 'function');
-    add('generator_function_declaration', 'function');
-    add('class_declaration', 'class');
-    add('method_definition', 'method');
-    if (lang !== mod.Lang.JavaScript) {
-      add('interface_declaration', 'interface');
-      add('type_alias_declaration', 'type');
-      add('enum_declaration', 'enum');
-    }
-    for (const node of root.findAll(mod.kind(lang, 'variable_declarator'))) {
-      const value = node.field('value')?.kind();
-      if (value !== 'arrow_function' && value !== 'function_expression' && value !== 'function') continue;
-      // Only module-level bindings: skip locals inside function bodies.
-      const decl = node.parent();
-      const owner = decl?.parent();
-      if (owner && owner.kind() !== 'program' && owner.kind() !== 'export_statement') continue;
       const name = nameOf(node);
-      if (name) marks.push({ name, kind: 'function', line: node.range().start.line + 1, endLine: node.range().end.line + 1 });
+      if (!name) continue;
+      const range = node.range();
+      marks.push({ name, kind: AST_KINDS[nodeKind] ?? 'function', line: range.start.line + 1, endLine: range.end.line + 1 });
     }
     marks.sort((a, b) => a.line - b.line);
     return marks;

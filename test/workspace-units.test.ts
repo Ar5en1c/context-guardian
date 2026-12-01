@@ -59,6 +59,26 @@ describe('chunkFile', () => {
     expect(findSymbols('a.rs', ['pub async fn run() {}', 'struct Point;', 'impl Point {}']).map((s) => s.name)).toEqual(['run', 'Point', 'Point']);
   });
 
+  it('reads declaration ranges from the parser for TypeScript, including methods', () => {
+    const marks = findSymbols('a.ts', [
+      'export class Repo {',
+      '  find(id: string) {',
+      '    return id;',
+      '  }',
+      '}',
+      'export const load = async () => 1;',
+      'function outer() {',
+      '  const inner = () => 2;',
+      '}',
+    ]);
+    expect(marks.map((m) => `${m.kind}:${m.name}@${m.line}-${m.endLine}`)).toEqual([
+      'class:Repo@1-5',
+      'method:find@2-4',
+      'function:load@6-6',
+      'function:outer@7-9',
+    ]);
+  });
+
   it('handles empty files, CRLF and a single huge line', () => {
     expect(chunkFile('empty.ts', '')).toEqual([]);
     expect(chunkFile('crlf.ts', 'const a = 1;\r\nconst b = 2;\r\n')[0].text).toBe('const a = 1;\nconst b = 2;');
@@ -115,8 +135,7 @@ describe('readGitSnapshot', () => {
       calls.push(args);
       switch (args[0]) {
         case 'rev-parse':
-          if (args[1] === '--is-inside-work-tree') return 'true\n';
-          if (args[1] === '--show-prefix') return 'app/\n';
+          if (args[1] === '--is-inside-work-tree') return 'true\napp/\n';
           if (args.includes('--abbrev-ref')) return 'main\n';
           return 'newhead\n';
         case 'ls-files': return 'a.ts\0b.ts\0a.ts\0';

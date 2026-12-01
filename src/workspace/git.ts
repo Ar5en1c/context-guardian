@@ -30,9 +30,10 @@ export async function readGitSnapshot(
 ): Promise<GitSnapshot | undefined> {
   let prefix: string;
   try {
-    const inside = (await run(['rev-parse', '--is-inside-work-tree'], root)).trim();
-    if (inside !== 'true') return undefined;
-    prefix = (await run(['rev-parse', '--show-prefix'], root)).trim();
+    // One call for both answers: line 1 is true or false, line 2 is the folder's path inside the repo.
+    const [inside, show] = (await run(['rev-parse', '--is-inside-work-tree', '--show-prefix'], root)).split('\n');
+    if (inside.trim() !== 'true') return undefined;
+    prefix = (show ?? '').trim();
   } catch {
     return undefined;
   }

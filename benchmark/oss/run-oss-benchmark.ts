@@ -483,7 +483,9 @@ async function main() {
     if (claim.caveats.length > 0) console.log(`    Caveats: ${claim.caveats.join('; ')}`);
   }
 
-  const outDir = resolve(import.meta.dirname || '.', 'results');
+  const outDir = args['out-dir']
+    ? resolve(process.cwd(), args['out-dir'])
+    : resolve(import.meta.dirname || '.', 'results');
   mkdirSync(outDir, { recursive: true });
 
   const jsonReport = {

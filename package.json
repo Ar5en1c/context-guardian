@@ -1,7 +1,7 @@
 {
   "name": "context-guardian-mcp",
-  "version": "0.3.1",
-  "description": "MCP server that indexes code, logs and configs locally and gives coding agents BM25 and embedding search.",
+  "version": "0.4.0",
+  "description": "MCP server that indexes code, logs and configs locally, keeps the index current from git, and packs search results into a token budget for coding agents.",
   "type": "module",
   "preferGlobal": true,
   "bin": {
@@ -24,8 +24,9 @@
     "bench:droid": "npm run bench:oss",
     "bench:droid:internal": "tsx benchmark/run-droid-ab.ts --internal-acknowledge-bias true",
     "bench:multi": "tsx benchmark/run-multi-task-benchmark.ts",
+    "bench:sync": "tsx benchmark/sync-pack/run-sync-pack-benchmark.ts",
     "bench:oss": "tsx benchmark/oss/run-oss-benchmark.ts",
-    "bench:oss:quick": "tsx benchmark/oss/run-oss-benchmark.ts --repeats 1 --scenarios small-clean-fix,medium-auth-incident,large-noisy-auth",
+    "bench:oss:quick": "tsx benchmark/oss/run-oss-benchmark.ts --repeats 1 --scenarios small-clean-fix,medium-auth-incident,large-noisy-auth --out-dir benchmark/oss/results/quick",
     "bench:realworld": "tsx benchmark/run-realworld-ab.ts",
     "bench:realworld:internal": "tsx benchmark/run-realworld-ab.ts",
     "prepublishOnly": "npm run build"
